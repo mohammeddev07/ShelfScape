@@ -70,7 +70,7 @@ export class Motion {
   /** World x of a book at layout x right now. */
   at(x:number) { return this.left + this.place(x) }
   capture(active:boolean) { this.dragging = active; if (active) this.target = undefined; this.invalidate() }
-  pause(paused:boolean) { this.paused = paused; this.invalidate() }
+  pause(paused:boolean) { if (this.paused === paused) return; this.paused = paused; this.invalidate() }
   /** No auto-spin until `until` (performance.now() ms). */
   hold(until:number) { this.manualUntil = Math.max(this.manualUntil,until) }
   advance(dt:number) {

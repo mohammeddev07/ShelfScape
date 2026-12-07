@@ -362,7 +362,9 @@ try {
   for (let i=0;i<10;i++) {
     await large.page.mouse.wheel(1100,0); await large.page.waitForTimeout(120); measured.push(await metrics(large.page))
   }
-  await large.page.mouse.move(2,2); await large.page.waitForTimeout(550)
+  await large.page.mouse.move(2,2)
+  // Wait for the last software-WebGL frame from scrolling/pointer-leave to finish before checking idle stillness.
+  await large.page.waitForTimeout(800)
   const idle = await metrics(large.page); await large.page.waitForTimeout(350)
   assert.equal((await metrics(large.page)).frames,idle.frames)
   assert(Math.max(...measured.map(m=>m.textures)) < 50)
