@@ -121,6 +121,12 @@ export default function App() {
   }
   const tabs: [View,string][] = [['all','All books'],...shelves.map(s => [s.id,s.name] as [View,string])]
   const pickTerm = pickQuery.trim().toLocaleLowerCase()
+  const pickBooks = active ? books.filter(b => (b.title + ' ' + b.author).toLocaleLowerCase().includes(pickTerm)).sort((a,b) => a.title.localeCompare(b.title)) : []
+  const backdropClose = (close: () => void) => (e: React.MouseEvent<HTMLDialogElement>) => {
+    if (e.target !== e.currentTarget || (!e.clientX && !e.clientY)) return
+    const r = e.currentTarget.getBoundingClientRect()
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close()
+  }
   return <>
     <main hidden={!!reader || stats} className={styles.app} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragOver(true) } }}
       onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOver(false) }}
@@ -150,7 +156,8 @@ export default function App() {
           </form> : <button className={styles.newShelf} onClick={() => setCreating(true)}><PlusIcon size={16} aria-hidden="true"/>New shelf</button>}
         </div>
         <div className={styles.searchRow}><label className={styles.search}><MagnifyingGlassIcon size={18} aria-hidden="true"/>
-          <input type="search" aria-label="Search by title or author" placeholder="Search your books" value={query} onChange={e => setQuery(e.target.value)}/></label>
+          <input type="search" aria-label="Search by title or author" placeholder="Search your books" value={query} onChange={e => setQuery(e.target.value)}/>
+          {query && <button type="button" className={styles.searchClear} aria-label="Clear search" onClick={() => setQuery('')}><XIcon size={16} aria-hidden="true"/></button>}</label>
           <label className={styles.sort}><span>Sort</span><select aria-label="Sort books" value={sort} onChange={e => setSort(e.target.value as Sort)}>
             <option value="added">Date added</option><option value="title">Title</option><option value="author">Author</option></select><CaretDownIcon size={14} aria-hidden="true"/></label>
           {active && <button className={styles.secondary} onClick={() => setManaging(true)}><BooksIcon size={18} aria-hidden="true"/><span>Edit shelf</span></button>}</div>
@@ -158,12 +165,14 @@ export default function App() {
       <Shelf books={displayed} view={String(shown)} filter={query + '\n' + sort} reading={!!reader || stats} paused={tools || managing || busy || creating} onOpen={book => book.format ? setReader(book) : choose(book.id)}
         label={sample ? 'Sample shelf' : active ? active.name : 'All books'}>
         {!displayed.length && <div className={styles.empty}>
-          {!query && !active && <img src={import.meta.env.BASE_URL + 'art/bookplate.jpg'} alt="" className={styles.bookplate}/>}
+          {loaded && !query && !active && <img src={import.meta.env.BASE_URL + 'art/bookplate.jpg'} alt="" className={styles.bookplate}/>}
           <div className={styles.invitation}><h2>{query ? 'No matching books' : !loaded ? 'Opening your library…' : active ? 'Nothing on ' + active.name + ' yet' : 'A place for your books'}</h2>
-            <p>{query ? 'Try another title or author.' : active ? books.length ? 'Choose books from your library to keep here.' : 'Import PDFs and EPUBs to start this shelf.' : 'Bring your PDFs and EPUBs to the shelf.'}</p>
-            {query ? <button className={styles.ghost} onClick={() => setQuery('')}>Clear search</button> :
-            active ? books.length > 0 && <button className={styles.ghost} onClick={() => setManaging(true)}>Add books<CaretRightIcon size={16} aria-hidden="true"/></button> :
-            <button className={styles.ghost} onClick={() => changeShelf('sample')}>Explore sample shelf<CaretRightIcon size={16} aria-hidden="true"/></button>}</div>
+            {loaded && <>
+              <p>{query ? 'Try another title or author.' : active ? books.length ? 'Choose books from your library to keep here.' : 'Import PDFs and EPUBs to start this shelf.' : 'Bring your PDFs and EPUBs to the shelf.'}</p>
+              {query ? <button className={styles.ghost} onClick={() => setQuery('')}>Clear search</button> :
+              active ? books.length > 0 && <button className={styles.ghost} onClick={() => setManaging(true)}>Add books<CaretRightIcon size={16} aria-hidden="true"/></button> :
+              <button className={styles.ghost} onClick={() => changeShelf('sample')}>Explore sample shelf<CaretRightIcon size={16} aria-hidden="true"/></button>}
+            </>}</div>
         </div>}
       </Shelf>
       <div className={styles.foot}><span><span>{displayed.length} {displayed.length === 1 ? 'volume' : 'volumes'}</span> · Stored on this device</span>
@@ -172,14 +181,15 @@ export default function App() {
         {!busy && <button className={styles.icon} onClick={() => setResults([])} aria-label="Dismiss import results"><XIcon size={18} aria-hidden="true"/></button>}</div>
         {results.map((r,i) => <p key={i} className={r.failed ? styles.error : ''}>{r.name} · {r.message}
           {r.suggestion && <> · <button className={styles.inlineLink} onClick={() => void applySuggestion(i)}>Rename to “{r.suggestion}”</button></>}</p>)}</aside>}
-      {note && !tools && <p role="status" className={styles.note}>{note}</p>}
+      {note && !tools && <div role="status" className={styles.note}><span>{note}</span>
+        <button type="button" className={styles.icon} aria-label="Dismiss message" onClick={() => setNote('')}><XIcon size={16} aria-hidden="true"/></button></div>}
       {dragOver && <div className={styles.drop}>Drop books to import</div>}
     </main>
     <input ref={fileInput} type="file" hidden multiple accept=".epub,.pdf" onChange={e => {
       const files = [...(e.target.files ?? [])]; e.target.value = ''; void importFiles(attach.current ? files.slice(0,1) : files,attach.current); attach.current = undefined
     }}/>
     <input ref={restoreInput} type="file" hidden accept=".zip" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void restore(f) }}/>
-    <dialog ref={dialog} onClose={() => setTools(false)} className={styles.dialog}>
+    <dialog ref={dialog} onClose={() => { setTools(false); setNote('') }} onClick={backdropClose(() => setTools(false))} className={styles.dialog}>
       <header><h2>Library tools</h2><button className={styles.icon} aria-label="Close library tools" onClick={() => setTools(false)}><XIcon size={20} aria-hidden="true"/></button></header>
       <h3>Library backup</h3><p>Save a copy of your books, shelves, reading positions, and bookmarks.</p>
       <div className={styles.actions}><button className={styles.secondary} onClick={exportFiles}>Export backup</button><button className={styles.secondary} onClick={() => restoreInput.current?.click()}>Restore backup</button></div>
@@ -189,28 +199,34 @@ export default function App() {
       {!persisted && <button className={styles.secondary} onClick={() => persist().then(ok => setNote(ok ? 'Storage protected.' : 'Your browser manages this permission. Keep a backup.')).catch(e => setNote(errorMessage(e)))}>Request persistent storage</button>}
       <h3>Install ShelfScape</h3><p>On iPhone, open Safari’s Share menu and choose Add to Home Screen. On Android or desktop, choose Install app from the browser menu.</p>
       <a href={import.meta.env.BASE_URL + 'samples/CREDITS.txt'} target="_blank" rel="noreferrer">Sample book credits</a>
-      <p role="status">{note}</p>
+      <p role="status" className={styles.dialogStatus}>{note}</p>
     </dialog>
-    <dialog ref={manageDialog} onClose={() => { setManaging(false); setConfirmDelete(false); setPickQuery('') }} className={styles.dialog} aria-label={active ? 'Edit ' + active.name : 'Edit shelf'}>
+    <dialog ref={manageDialog} onClose={() => { setManaging(false); setConfirmDelete(false); setPickQuery('') }} onClick={backdropClose(() => setManaging(false))} className={styles.dialog} aria-label={active ? 'Edit ' + active.name : 'Edit shelf'}>
       {active && <>
         <header><h2>{active.name}</h2><button className={styles.icon} aria-label="Close shelf editor" onClick={() => setManaging(false)}><XIcon size={20} aria-hidden="true"/></button></header>
-        <p>Choose the books on this shelf. They stay in All books either way.</p>
+        <p className={styles.pickMeta}><span>Choose the books on this shelf. They stay in All books either way.</span><span>{members.size} selected</span></p>
         {books.length > 8 && <label className={styles.search}><MagnifyingGlassIcon size={18} aria-hidden="true"/>
-          <input type="search" aria-label="Filter books" placeholder="Filter books" value={pickQuery} onChange={e => setPickQuery(e.target.value)}/></label>}
-        <ul className={styles.picks}>{books.filter(b => (b.title + ' ' + b.author).toLocaleLowerCase().includes(pickTerm)).sort((a,b) => a.title.localeCompare(b.title)).map(b =>
+          <input type="search" aria-label="Filter books" placeholder="Filter books" value={pickQuery} onChange={e => setPickQuery(e.target.value)}/>
+          {pickQuery && <button type="button" className={styles.searchClear} aria-label="Clear filter" onClick={() => setPickQuery('')}><XIcon size={16} aria-hidden="true"/></button>}</label>}
+        {pickBooks.length > 0 ? <ul className={styles.picks}>{pickBooks.map(b =>
           // Uncontrolled: the box flips at once instead of waiting for the database round trip.
           <li key={active.id + ':' + b.id}><label><input type="checkbox" defaultChecked={members.has(b.id)} onChange={e => {
             const on = e.target.checked
             withBooks(active.id,list => on ? [...new Set([...list,b.id])] : list.filter(x => x !== b.id)).catch(error => setNote(errorMessage(error)))
-          }}/><span>{b.title}{b.author && <> <small>{b.author}</small></>}</span></label></li>)}</ul>
-        {!books.length && <p>Import books to add them here.</p>}
+          }}/><span>{b.title}{b.author && <> <small>{b.author}</small></>}</span></label></li>)}</ul> :
+          books.length > 0 ? <div className={styles.pickEmpty}><span>No books match “{pickQuery}”.</span>
+            <button type="button" className={styles.ghost} onClick={() => setPickQuery('')}>Clear filter</button></div> :
+          <p>Import books to add them here.</p>}
         <div className={styles.actions}>
-          <button className={styles.ghost} onClick={() => confirmDelete ? void deleteShelf() : setConfirmDelete(true)}><TrashIcon size={18} aria-hidden="true"/>{confirmDelete ? 'Confirm delete' : 'Delete shelf'}</button>
-          <button className={styles.primary} onClick={() => setManaging(false)}>Done</button>
+          {confirmDelete ? <>
+            <button type="button" className={styles.danger} onClick={() => void deleteShelf()}><TrashIcon size={18} aria-hidden="true"/>Confirm delete</button>
+            <button type="button" className={styles.ghost} onClick={() => setConfirmDelete(false)}>Cancel</button>
+          </> : <button type="button" className={styles.dangerGhost} onClick={() => setConfirmDelete(true)}><TrashIcon size={18} aria-hidden="true"/>Delete shelf</button>}
+          <button type="button" className={styles.primary} onClick={() => setManaging(false)}>Done</button>
         </div>
       </>}
     </dialog>
-    {stats && <Suspense fallback={<p>Opening stats…</p>}><StatsView books={[...books,...samples]} back={() => setStats(false)}/></Suspense>}
-    {reader && <Suspense fallback={<p>Opening reader…</p>}><Reader book={reader} back={() => setReader(undefined)}/></Suspense>}
+    {stats && <Suspense fallback={<div className={styles.suspenseFallback} role="status">Opening stats…</div>}><StatsView books={[...books,...samples]} back={() => setStats(false)} onOpen={b => { setStats(false); setReader(b) }}/></Suspense>}
+    {reader && <Suspense fallback={<div className={styles.suspenseFallback} role="status">Opening reader…</div>}><Reader book={reader} back={() => setReader(undefined)}/></Suspense>}
   </>
 }

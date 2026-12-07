@@ -28,6 +28,10 @@ Dials: DESIGN_VARIANCE 4 · MOTION_INTENSITY 4 · VISUAL_DENSITY 3.
 | `--rust` (amber accent; name kept) | #8f5a10 | #e3a94f | the single accent: tab underline, Import outline, Open book, Save, bookmark ribbon |
 | `--rust-deep` | #74480b | #f0c27a | accent hover |
 | `--on-rust` | #fffaf0 | #14100a | text on accent |
+| `--danger` | #b42318 | #f28b82 | semantic error and destructive confirmation role (kept separate from amber accent) |
+| `--danger-deep` | #912018 | #f6aea9 | destructive hover |
+| `--danger-tint` | danger 10% | danger 14% | destructive ghost hover fill |
+| `--on-danger` | #fffaf8 | #200806 | text on solid danger pill |
 | `--tint` | amber 10% | amber 12% | accent hover fill and focus halo (replaces color-mix for older browsers) |
 | `--lamp` | amber .13 | amber .2 | radial pool of light behind the books (`.stage::before`) |
 
@@ -42,6 +46,7 @@ Palette family: Forest (deep green, bone, amber). The warm beige / brass / espre
 
 ## Controls (`src/App.module.css`)
 - `.primary`: solid accent pill (Save, Create, Done). `.outline`: amber-outlined pill (Import). `.link`: amber underlined text (Open book).
+- `.danger`: solid semantic danger pill (Confirm delete). `.dangerGhost`: ghost text + icon in `--danger` with `--danger-tint` hover (Delete shelf, Delete highlight).
 - `.ghost`: text + icon, no border, `--field` background on hover (masthead tools, Back to shelf, Explore sample shelf, footer links, Stats back).
 - `.icon`: round icon-only button, always with `aria-label`.
 - `.secondary`: filled neutral pill (dialog actions).
