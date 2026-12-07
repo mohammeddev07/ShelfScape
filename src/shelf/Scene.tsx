@@ -6,6 +6,7 @@ import { BoxGeometry, Group, PlaneGeometry, Quaternion, Texture, MeshStandardMat
 import { db } from '../db'
 import { useResolvedTheme } from '../theme'
 import { binding, pageTexture } from './bindings'
+import { enhanceCloth } from './design'
 
 import { arc, CAMERA, EDGE, FLOOR, layout, VIEW, type Slot, type Motion, type Hits, type Transition } from './layout'
 import { bounce, DROP_DELAY, DROP_MS, easeOut, fallPose, SETTLED, SLIDE_DELAY, SLIDE_MS, stagger } from './tween'
@@ -31,7 +32,7 @@ function BookModel({ slot, copy, active, lit, motion, hits, reduced, pages, tran
   const invalidate = useThree(s => s.invalidate)
   const { book, w, h, d, tilt } = slot
   const spine = useMap(useMemo(() => binding(book,'spine'),[book]))
-  const cloth = useMap(useMemo(() => new MeshStandardMaterial({color:book.color,roughness:.83}),[book.color]))
+  const cloth = useMap(useMemo(() => new MeshStandardMaterial({color:enhanceCloth(book.color,book.title),roughness:.72,metalness:.02}),[book.color,book.title]))
   const [image, setImage] = useState<HTMLImageElement>()
   useEffect(() => {
     if (!active) return
@@ -110,9 +111,9 @@ function BookModel({ slot, copy, active, lit, motion, hits, reduced, pages, tran
       {[-1,1].map(sign => <group key={sign}>
         <mesh geometry={box} position={[sign * (w / 2 - .009),0,0]} scale={[.018,h,d]} material={cloth}/>
         {details && <mesh name={sign === 1 ? 'cover' : 'back'} geometry={plane} rotation-y={sign * Math.PI / 2}
-          position={[sign * (w / 2 + .001),0,0]} scale={[d,h,1]}><meshStandardMaterial map={faces[sign === 1 ? 0 : 1]} roughness={.8}/></mesh>}
+          position={[sign * (w / 2 + .001),0,0]} scale={[d,h,1]}><meshStandardMaterial map={faces[sign === 1 ? 0 : 1]} roughness={.68} metalness={.02}/></mesh>}
       </group>)}
-      <mesh name="spine" geometry={roundedSpine} position={[0,0,d / 2 + .002]} scale={[w,h,1]}><meshStandardMaterial map={spine} roughness={.82}/></mesh>
+      <mesh name="spine" geometry={roundedSpine} position={[0,0,d / 2 + .002]} scale={[w,h,1]}><meshStandardMaterial map={spine} roughness={.68} metalness={.02}/></mesh>
     </group>
   </group>
 }
@@ -162,8 +163,9 @@ export function Scene({ shelf, selected, lit, motion, hits, reduced, onLose, tra
   if (picked && !near.some(n => n.slot === picked && n.copy === 0)) near.push({ slot:picked, copy:0 })
   return <>
     <OrthographicCamera makeDefault position={[0,CAMERA.y,CAMERA.z]} rotation={[-CAMERA.pitch,0,0]} zoom={size.height / VIEW} near={.1} far={50}/>
-    <ambientLight intensity={night ? .9 : 1.45}/><directionalLight position={[-3,6,5]} intensity={night ? 1.8 : 2.3} color={night ? '#ffd2a1' : '#ffeed7'}/>
-    <directionalLight position={[4,3,-3]} intensity={night ? .8 : 1.05} color="#ffe2c4"/>
+    <hemisphereLight args={[night ? '#dce8e0' : '#ffffff', night ? '#202d27' : '#cfd6d1', night ? .95 : 1.35]}/>
+    <directionalLight position={[-3.2,6.2,5.5]} intensity={night ? 2.05 : 2.35} color={night ? '#ffebd2' : '#fff7eb'}/>
+    <directionalLight position={[4.2,3.2,-1.5]} intensity={night ? .8 : .95} color="#ffe4c4"/>
     {near.map(({ slot, copy }) => <BookModel key={slot.book.id + ':' + copy} slot={slot} copy={copy} active={copy === 0 && selected === slot.book.id}
       lit={lit === slot.book.id} motion={motion} reduced={reduced} hits={hits} pages={pageStock} transition={transition}/>)}
     {/* Same key as on the old shelf, so a leaving book keeps its textures while it falls. */}

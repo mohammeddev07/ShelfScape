@@ -51,7 +51,7 @@ Palette family: Forest (deep green, bone, amber). The warm beige / brass / espre
 - `.icon`: round icon-only button, always with `aria-label`.
 - `.secondary`: filled neutral pill (dialog actions).
 - `.group`: segmented pill container on `--surface` with a 1px `--line` border (reader footer stepper).
-- Hover transitions 180ms, `:active` scale(.98), 2px accent focus ring with 3px offset. Controls are 40px tall on desktop and at least 44px on phones and coarse pointers. `prefers-reduced-motion` removes transitions and the press scale.
+- Hover transitions `var(--t-fast)` (140ms) with `var(--ease)` (`cubic-bezier(.22,.61,.36,1)`), overlays/sheets `var(--t-mid)` (220ms), progress/bars `var(--t-slow)` (320ms), `:active` `scale(.975)`, 2px accent focus ring with 3px offset. Controls are 40px tall on desktop and at least 44px on phones and coarse pointers. `prefers-reduced-motion` removes transitions and the press scale.
 
 ## Icons
 `@phosphor-icons/react`, regular weight, 14-20px, named `*Icon` imports (tree-shaken), `aria-hidden="true"` on every icon. Mapping: Import Plus · Library tools SlidersHorizontal · Reading stats ChartBar · search MagnifyingGlass · selects CaretDown · prev/next and back CaretLeft/CaretRight · Pause/Play · zoom MagnifyingGlassMinus/Plus · Reset view ArrowCounterClockwise · close/dismiss X. Reader: DotsThree (bold) Reading options · NotePencil notes, Edit and Add note · Moon/Sun night mode · Minus/Plus around TextAa (EPUB) or MagnifyingGlass (PDF) · BookmarkSimple, Highlighter, ArrowBendDownRight menu rows · Trash delete · Export export.
