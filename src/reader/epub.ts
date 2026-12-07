@@ -60,11 +60,11 @@ export async function openEpub(input: ReaderInput): Promise<ReaderAdapter> {
     }
     flatten(book.navigation.toc)
     rendition.themes.default({ body:{ color:'#202024 !important',background:'transparent !important','font-family':'"Iowan Old Style",Charter,"Palatino Linotype",Georgia,serif !important',
-      'line-height':'1.65 !important' },'a':{color:'#c2410c !important'} })
+      'line-height':'1.65 !important' },'a':{color:'#8f5a10 !important'} })
     // Scoped to the class epub.js puts on the chapter body, since selecting 'default' later does not remove these rules.
     // color-scheme matches the page's, or Chrome paints the frame an opaque white canvas.
     rendition.themes.register('night',{ ':root:has(> body.night)':{ 'color-scheme':'dark' },
-      'body.night':{ color:'#e9dfcf !important',background:'transparent !important' },'.night a':{ color:'#e0916a !important' } })
+      'body.night':{ color:'#e9dfcf !important',background:'transparent !important' },'.night a':{ color:'#e3a94f !important' } })
     rendition.themes.fontSize('100%')
     rendition.hooks.content.register((chapter: Contents) => {
       chapter.document.addEventListener('keydown', e => {

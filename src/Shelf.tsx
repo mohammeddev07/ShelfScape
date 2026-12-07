@@ -81,7 +81,7 @@ export function Shelf({ books, view, filter, reading, paused, onOpen, children, 
   const [visible,setVisible] = useState(!document.hidden), [failed,setFailed] = useState(false)
   const [index,setIndex] = useState(0), [size,setSize] = useState({ w:0,h:0 })
   const [hovered,setHovered] = useState(false), [keyboard,setKeyboard] = useState(false)
-  const [editing,setEditing] = useState<number>(), [draft,setDraft] = useState(''), [renameError,setRenameError] = useState('')
+  const [editing,setEditing] = useState<number>(), [draft,setDraft] = useState(''), [renameError,setRenameError] = useState(''), [saving,setSaving] = useState(false)
   const stage = useRef<HTMLDivElement>(null)
   const editor = useRef<HTMLFormElement>(null), openButton = useRef<HTMLButtonElement>(null), pencil = useRef<HTMLButtonElement>(null), refocus = useRef(false)
   const tracks = useRef(new Map<number,PointerTrack>()), pinch = useRef(0)
@@ -247,9 +247,11 @@ export function Shelf({ books, view, filter, reading, paused, onOpen, children, 
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
     const title = draft.trim()
-    if (!title || editing === undefined) return
+    if (!title || editing === undefined || saving) return
+    setSaving(true)
     try { await db.books.update(editing,{ title }); stopEdit() }
     catch (error) { setRenameError(errorMessage(error)) }
+    finally { setSaving(false) }
   }
   const suggestion = cleanTitle(draft)
   return <section className={styles.shelfSection} hidden={reading} onKeyDown={key}
@@ -292,15 +294,18 @@ export function Shelf({ books, view, filter, reading, paused, onOpen, children, 
         {suggestion && <button type="button" className={styles.link} onClick={() => setDraft(suggestion)}>Use “{suggestion}”</button>}
         {editBook.author && <p className={styles.byline}>{editBook.author}</p>}
         {renameError && <p role="alert" className={styles.error}>{renameError}</p>}
-        <div className={styles.actions}><button className={styles.primary} disabled={!draft.trim()}>Save</button>
-          <button type="button" className={styles.outline} onClick={stopEdit}>Cancel</button></div>
+        <div className={styles.actions}><button className={styles.primary} disabled={!draft.trim() || saving}>{saving ? 'Saving…' : 'Save'}</button>
+          <button type="button" className={styles.outline} disabled={saving} onClick={stopEdit}>Cancel</button></div>
         {editBook.filename && <p className={styles.meta}>Original file: {editBook.filename}</p>}
       </form> : shown ? <div key={shown.id} className={styles.captionBody}>
         <div className={styles.captionTitle}><h2>{shown.title}</h2>
-          {!shown.sample && <button ref={pencil} className={styles.icon} aria-label={'Rename ' + shown.title} onClick={() => startEdit(shown)}><PencilSimpleIcon size={22} aria-hidden="true"/></button>}</div>
+          {!shown.sample && <button ref={pencil} className={styles.icon} title="Rename book" aria-label={'Rename ' + shown.title} onClick={() => startEdit(shown)}><PencilSimpleIcon size={22} aria-hidden="true"/></button>}</div>
         {shown.author && <p className={styles.byline}>{shown.author}</p>}
         {read && <p className={styles.meta}>{read.finished ? 'Finished' : Math.round(read.fraction * 100) + '% read'} · {formatDuration(read.ms)}</p>}
-        <button ref={openButton} className={styles.link} onClick={() => open(shown)}>{shown.format ? 'Open book' : 'Attach file'}</button>
+        <div className={styles.captionActions}>
+          <button ref={openButton} className={styles.link} onClick={() => open(shown)}>{shown.format ? 'Open book' : 'Attach file'}</button>
+          {current && <button type="button" className={`${styles.ghost} ${styles.putBack}`} onClick={() => dismiss()}>Put back</button>}
+        </div>
         {current && <small className={styles.hint}>Drag to rotate, arrow keys to turn, Q and E to roll</small>}
       </div> : books.length > 0 && !failed && <p className={styles.hint}>Point at, tap or tab to a book to see its title</p>}
     </div>

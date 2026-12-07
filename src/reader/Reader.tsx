@@ -16,14 +16,25 @@ export default function Reader({ book,back }: { book:Book; back:() => void }) {
   const host = useRef<HTMLDivElement>(null), adapter = useRef<ReaderAdapter | null>(null)
   const selectedPassage = useRef<Location | undefined>(undefined)
   const reading = useRef<ReadingClock | null>(null), jumping = useRef(false)
-  const backButton = useRef<HTMLButtonElement>(null), notesButton = useRef<HTMLButtonElement>(null), pressed = useRef(0)
+  const backButton = useRef<HTMLButtonElement>(null), notesButton = useRef<HTMLButtonElement>(null), menuButton = useRef<HTMLButtonElement>(null), menuRef = useRef<HTMLElement>(null), pressed = useRef(0)
   const [status,setStatus] = useState<ReaderStatus>(), [ready,setReady] = useState(false), [opened,setOpened] = useState<ReaderAdapter>()
-  const [error,setError] = useState(''), [marks,setMarks] = useState<Bookmark[]>([]), [notice,setNoticeState] = useState({ text:'',n:0 })
+  const [error,setError] = useState(''), [retry,setRetry] = useState(0), [marks,setMarks] = useState<Bookmark[]>([]), [notice,setNoticeState] = useState({ text:'',n:0 })
   const [menu,setMenu] = useState(false), [page,setPage] = useState('')
   const [list,setList] = useState<Annotation[]>([]), [picked,setPicked] = useState<DOMRect>()
   const [panel,setPanel] = useState(false), [editing,setEditing] = useState<number>(), [view,setView] = useState<'highlights' | 'bookmarks'>('highlights')
-  const edit = (id?: number) => { if (id) { setEditing(id); setView('highlights'); setPanel(true) } }
+  const edit = (id?: number) => { if (id) { setEditing(id); setView('highlights'); setMenu(false); setPanel(true) } }
   const closePanel = () => { setPanel(false); notesButton.current?.focus() }
+  const closeMenu = (refocus = false) => { setMenu(false); if (refocus) menuButton.current?.focus() }
+  useEffect(() => {
+    if (!menu) return
+    const down = (e: PointerEvent) => {
+      const target = e.target as Node | null
+      if (!target || menuRef.current?.contains(target) || menuButton.current?.contains(target)) return
+      setMenu(false)
+    }
+    document.addEventListener('pointerdown',down)
+    return () => document.removeEventListener('pointerdown',down)
+  },[menu])
   useEffect(() => {
     const sub = liveQuery(() => db.annotations.where({ book:book.id }).toArray()).subscribe({ next:setList,error:e => setError(errorMessage(e)) })
     const markSub = liveQuery(() => db.marks.where('book').equals(book.id).toArray()).subscribe({ next:setMarks,error:e => setError(errorMessage(e)) })
@@ -104,7 +115,7 @@ export default function Reader({ book,back }: { book:Book; back:() => void }) {
       flush(); controller.abort(); adapter.current = null; reading.current = null
       document.removeEventListener('visibilitychange',hide); window.removeEventListener('pagehide',flush)
     }
-  },[book])
+  },[book,retry])
   const run = (promise?: Promise<unknown>) => { promise?.catch(e => setError(errorMessage(e))) }
   // Jumps and reflows move the position without reading, so the next change is not forward progress.
   // The flag clears on the change the adapter reports; a rejected call reports none, so clear it there too.
@@ -161,32 +172,35 @@ export default function Reader({ book,back }: { book:Book; back:() => void }) {
     const added = await save(location)
     setNotice(!added ? 'Already bookmarked.' : location.text ? 'Passage bookmarked.' : 'Reading position bookmarked.')
   }
-  const openPanel = (next: 'highlights' | 'bookmarks') => { setEditing(undefined); setView(next); setPanel(true) }
+  const openPanel = (next: 'highlights' | 'bookmarks') => { setEditing(undefined); setView(next); setMenu(false); setPanel(true) }
   return <main className={styles.reader} onPointerDownCapture={e => {
     if ((e.target as Element).closest('[role=toolbar],.' + styles.readerMenu)) pressed.current = Date.now()
   }} onPointerDown={touch} onWheel={touch} onKeyDown={e => {
     touch()
-    if (e.key === 'Escape') { if (menu) setMenu(false); else if (panel) closePanel(); else back() }
+    if (e.key === 'Escape') { if (menu) closeMenu(true); else if (panel) closePanel(); else back() }
     if (e.target === host.current && ['ArrowLeft','ArrowRight'].includes(e.key)) {
       e.preventDefault(); run(adapter.current?.step(e.key === 'ArrowLeft' ? -1 : 1))
     }
   }}>
     <header className={styles.readerHeader}>
       <button ref={backButton} className={styles.ghost} onClick={back}><CaretLeftIcon size={18} aria-hidden="true"/>Library</button><h1>{book.title}</h1>
-      <div><button className={styles.icon} aria-label="Bookmark page" aria-pressed={onPage.length > 0} disabled={!ready} onClick={() => run(togglePage())}>
+      <div><button className={styles.icon} title={onPage.length ? 'Remove page bookmark' : 'Bookmark page'} aria-label="Bookmark page" aria-pressed={onPage.length > 0} disabled={!ready} onClick={() => run(togglePage())}>
         <BookmarkSimpleIcon size={20} weight={onPage.length ? 'fill' : 'regular'} aria-hidden="true"/></button>
-      <button ref={notesButton} className={styles.icon} aria-label="Notes & highlights" aria-expanded={panel} onClick={() => { setEditing(undefined); setPanel(!panel) }}><NotePencilIcon size={20} aria-hidden="true"/></button>
-      <button className={styles.icon} onPointerDown={() => { selectedPassage.current = adapter.current?.location(true) }} aria-label="Reading options" aria-expanded={menu} onClick={() => setMenu(!menu)}><DotsThreeIcon size={20} weight="bold" aria-hidden="true"/></button></div></header>
-    {menu && <aside className={styles.readerMenu}>
+      <button ref={notesButton} className={styles.icon} title="Notes & highlights" aria-label="Notes & highlights" aria-expanded={panel} onClick={() => { setEditing(undefined); setMenu(false); setPanel(!panel) }}><NotePencilIcon size={20} aria-hidden="true"/></button>
+      <button ref={menuButton} className={styles.icon} title="Reading options" onPointerDown={() => { selectedPassage.current = adapter.current?.location(true) }} aria-label="Reading options" aria-expanded={menu} onClick={() => { setPanel(false); setMenu(!menu) }}><DotsThreeIcon size={20} weight="bold" aria-hidden="true"/></button></div></header>
+    {menu && <aside ref={menuRef} className={styles.readerMenu} aria-label="Reading options">
       <button className={styles.ghost} disabled={!ready} onPointerDown={e => e.preventDefault()} onClick={() => run(bookmark())}><BookmarkSimpleIcon size={18} aria-hidden="true"/>Bookmark this passage</button>
       <button className={styles.ghost} disabled={!ready} onPointerDown={e => e.preventDefault()} onClick={() => { run(highlight('yellow')); setMenu(false) }}><HighlighterIcon size={18} aria-hidden="true"/>Highlight selection</button>
       <button className={styles.ghost} onClick={() => { openPanel('bookmarks'); setMenu(false) }}><BookmarksSimpleIcon size={18} aria-hidden="true"/>Bookmarks{marks.length > 0 && <> <span className={styles.count}>{marks.length}</span></>}</button>
       {status && status.contents.length > 0 && <label>Contents<span className={styles.select}><select defaultValue="" onChange={e => { jump(e.target.value); setMenu(false) }}>
         <option value="" disabled>Choose a chapter</option>{status.contents.map((c,i) => <option key={i} value={c.target}>{c.title}</option>)}</select><CaretDownIcon size={14} aria-hidden="true"/></span></label>}
       {book.format === 'pdf' && <form onSubmit={e => { e.preventDefault(); jump(page); setMenu(false) }}>
-        <label>Go to page <input type="number" min="1" required value={page} onChange={e => setPage(e.target.value)}/></label><button className={styles.secondary}>Go</button></form>}
+        <label>Go to page <input type="number" min="1" placeholder="Page" required value={page} onChange={e => setPage(e.target.value)}/></label><button className={styles.secondary}>Go</button></form>}
     </aside>}
-    {error && <p role="alert" className={styles.error}>{error}</p>}
+    {error && !ready && <div className={styles.readerError} role="alert"><p>{error}</p>
+      <div className={styles.actions}><button type="button" className={styles.primary} onClick={() => { setError(''); setRetry(n => n + 1) }}>Try again</button>
+        <button type="button" className={styles.secondary} onClick={back}>Back to library</button></div></div>}
+    {error && ready && <p role="alert" className={styles.error}>{error}</p>}
     {!ready && !error && <p className={styles.readerLoading}>Opening your book…</p>}
     {onPage.length > 0 && <span className={styles.ribbon} aria-hidden="true"/>}
     <div ref={host} className={styles.document} tabIndex={0} aria-label={book.title + ' reading area'}
@@ -197,14 +211,14 @@ export default function Reader({ book,back }: { book:Book; back:() => void }) {
     <p role="status" className={styles.readerNotice}>{notice.text && <span key={notice.n}>{notice.text}</span>}</p>
     <footer className={styles.readerFooter} style={{ '--read':status ? percent(status.progress) : '0%' } as CSSProperties}>
       <div><div className={styles.group}>
-        <button className={styles.icon} aria-label={book.format === 'pdf' ? 'Zoom out' : 'Decrease font size'} disabled={!ready} onClick={() => resize(-1)}><MinusIcon size={16} aria-hidden="true"/></button>
+        <button className={styles.icon} title={book.format === 'pdf' ? 'Zoom out' : 'Decrease font size'} aria-label={book.format === 'pdf' ? 'Zoom out' : 'Decrease font size'} disabled={!ready} onClick={() => resize(-1)}><MinusIcon size={16} aria-hidden="true"/></button>
         {book.format === 'pdf' ? <MagnifyingGlassIcon size={16} aria-hidden="true"/> : <TextAaIcon size={18} aria-hidden="true"/>}
-        <button className={styles.icon} aria-label={book.format === 'pdf' ? 'Zoom in' : 'Increase font size'} disabled={!ready} onClick={() => resize(1)}><PlusIcon size={16} aria-hidden="true"/></button></div>
-        <button className={styles.icon} aria-label="Night mode" aria-pressed={night === 'dark'} onClick={() => setTheme(night === 'dark' ? 'light' : 'dark')}>
+        <button className={styles.icon} title={book.format === 'pdf' ? 'Zoom in' : 'Increase font size'} aria-label={book.format === 'pdf' ? 'Zoom in' : 'Increase font size'} disabled={!ready} onClick={() => resize(1)}><PlusIcon size={16} aria-hidden="true"/></button></div>
+        <button className={styles.icon} title={night === 'dark' ? 'Switch to light mode' : 'Switch to night mode'} aria-label="Night mode" aria-pressed={night === 'dark'} onClick={() => setTheme(night === 'dark' ? 'light' : 'dark')}>
           {night === 'dark' ? <SunIcon size={20} aria-hidden="true"/> : <MoonIcon size={20} aria-hidden="true"/>}</button></div>
-      <div><button className={styles.icon} aria-label="Previous page" disabled={!ready || status?.first} onClick={() => run(adapter.current?.step(-1))}><CaretLeftIcon size={20} aria-hidden="true"/></button>
-        <span>{status ? status.label + ' · ' + percent(status.progress) : 'Opening…'}</span>
-        <button className={styles.icon} aria-label="Next page" disabled={!ready || status?.last} onClick={() => run(adapter.current?.step(1))}><CaretRightIcon size={20} aria-hidden="true"/></button></div>
+      <div><button className={styles.icon} title="Previous page" aria-label="Previous page" disabled={!ready || status?.first} onClick={() => run(adapter.current?.step(-1))}><CaretLeftIcon size={20} aria-hidden="true"/></button>
+        <span>{status ? status.label + ' · ' + percent(status.progress) : error ? 'Unable to open' : 'Opening…'}</span>
+        <button className={styles.icon} title="Next page" aria-label="Next page" disabled={!ready || status?.last} onClick={() => run(adapter.current?.step(1))}><CaretRightIcon size={20} aria-hidden="true"/></button></div>
     </footer>
   </main>
 }

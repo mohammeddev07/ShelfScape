@@ -7,18 +7,21 @@ import styles from '../App.module.css'
 const Swatch = ({ color }: { color: HighlightColor }) => <i className={styles.swatch} style={{ background:COLORS[color].fill }}/>
 
 // Saves 400 ms after typing stops, on blur, and on unmount so closing the panel never drops a note.
-function Note({ a,fail }: { a: Annotation; fail: (e: unknown) => void }) {
+function Note({ a,fail,onStatus }: { a: Annotation; fail: (e: unknown) => void; onStatus: (s: 'idle' | 'saving' | 'saved') => void }) {
   const [note,setNote] = useState(a.note), latest = useRef(a.note), saved = useRef(a.note), timer = useRef(0)
-  const save = () => {
+  const save = (silent = false) => {
     window.clearTimeout(timer.current)
     if (latest.current === saved.current) return
     saved.current = latest.current
-    db.annotations.update(a.id!,{ note:latest.current,updated:Date.now() }).catch(fail)
+    if (!silent) onStatus('saving')
+    db.annotations.update(a.id!,{ note:latest.current,updated:Date.now() })
+      .then(() => { if (!silent) onStatus('saved') })
+      .catch(fail)
   }
   // save reads only refs and stable values, so the first render's copy is current at unmount.
-  useEffect(() => save,[]) // eslint-disable-line react-hooks/exhaustive-deps
-  return <textarea aria-label="Note" autoFocus rows={3} value={note} onBlur={save} onChange={e => {
-    setNote(latest.current = e.target.value); window.clearTimeout(timer.current); timer.current = window.setTimeout(save,400)
+  useEffect(() => () => save(true),[]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <textarea aria-label="Note" placeholder="Add a note…" autoFocus rows={3} value={note} onBlur={() => save(false)} onChange={e => {
+    setNote(latest.current = e.target.value); onStatus('saving'); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => save(false),400)
   }}/>
 }
 
@@ -26,8 +29,9 @@ type View = 'highlights' | 'bookmarks'
 export default function NotesPanel({ book,list,marks,view,onView,editing,onJump,onJumpMark,onClose }: { book: Book; list: Annotation[]; marks: Bookmark[]
   view: View; onView: (v: View) => void; editing?: number; onJump: (a: Annotation) => void; onJumpMark: (m: Bookmark) => void; onClose: () => void }) {
   const [shown,setShown] = useState<HighlightColor[]>([]), [open,setOpen] = useState(editing), [error,setError] = useState('')
+  const [saveState,setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle')
   const [seen,setSeen] = useState(editing), panel = useRef<HTMLElement>(null), heading = useRef<HTMLHeadingElement>(null)
-  if (seen !== editing) { setSeen(editing); setOpen(editing) }   // a mark clicked on the page opens its item
+  if (seen !== editing) { setSeen(editing); setOpen(editing); setSaveState('idle') }   // a mark clicked on the page opens its item
   const fail = (e: unknown) => setError(errorMessage(e))
   const share = async () => {
     // oxlint-disable-next-line no-control-regex -- control chars are illegal in file names
@@ -70,18 +74,22 @@ export default function NotesPanel({ book,list,marks,view,onView,editing,onJump,
     <div className={styles.filters} role="group" aria-label="Show colors">{COLOR_ORDER.map(c =>
       <button key={c} aria-pressed={shown.includes(c)} onClick={() => setShown(shown.includes(c) ? shown.filter(s => s !== c) : [...shown,c])}>
         <Swatch color={c}/>{COLORS[c].label}</button>)}</div>
-    {list.length ? <ol>{items.map(a => <li key={a.id} data-id={a.id}>
+    {list.length ? items.length ? <ol>{items.map(a => <li key={a.id} data-id={a.id}>
       <span className={styles.noteMeta}><Swatch color={a.color}/>{COLORS[a.color].label} · {a.where}</span>
       <button className={styles.quote} onClick={() => onJump(a)}>{a.location.text}</button>
       {open === a.id ? <div className={styles.noteEdit}>
         <div role="group" aria-label="Color">{COLOR_ORDER.map(c => <button key={c} aria-label={'Change to ' + COLORS[c].label} aria-pressed={a.color === c}
           onClick={() => db.annotations.update(a.id!,{ color:c,updated:Date.now() }).catch(fail)}><Swatch color={c}/></button>)}</div>
-        <Note a={a} fail={fail}/>
-        <button className={styles.ghost} onClick={() => remove(a)}><TrashIcon size={16} aria-hidden="true"/>Delete highlight</button>
+        <Note a={a} fail={fail} onStatus={setSaveState}/>
+        <div className={styles.noteEditFooter}>
+          <button className={styles.dangerGhost} onClick={() => remove(a)}><TrashIcon size={16} aria-hidden="true"/>Delete highlight</button>
+          {saveState !== 'idle' && <span className={styles.noteSaveState} role="status">{saveState === 'saving' ? 'Saving…' : 'Saved'}</span>}
+        </div>
       </div> : a.note && <p>{a.note}</p>}
-      <button className={open === a.id ? styles.secondary : styles.ghost} aria-expanded={open === a.id} onClick={() => setOpen(open === a.id ? undefined : a.id)}>
+      <button className={open === a.id ? styles.secondary : styles.ghost} aria-expanded={open === a.id} onClick={() => { setSaveState('idle'); setOpen(open === a.id ? undefined : a.id) }}>
         {open === a.id ? 'Done' : <><NotePencilIcon size={16} aria-hidden="true"/>Edit</>}</button>
-    </li>)}</ol> : <p className={styles.noteEmpty}>Select text and choose a color to highlight it.</p>}</>}
+    </li>)}</ol> : <div className={styles.noteEmpty}><span>No highlights match the selected colors.</span>
+      <button type="button" className={styles.ghost} onClick={() => setShown([])}>Show all</button></div> : <p className={styles.noteEmpty}>Select text and choose a color to highlight it.</p>}</>}
     <button className={`${styles.secondary} ${styles.export}`} disabled={!list.length && !marks.length} onClick={() => share().catch(fail)}><ExportIcon size={16} aria-hidden="true"/>Export</button>
   </aside>
 }
