@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { OrthographicCamera } from '@react-three/drei'
 import { useSpring } from '@react-spring/three'
@@ -26,7 +26,7 @@ function BookModel({ slot, copy, active, lit, motion, hits, reduced, pages, tran
   slot: Slot; copy: number; active: boolean; lit: boolean; motion: Motion; hits: Hits; reduced: boolean; pages: MeshStandardMaterial
   transition?: Transition; fall?: { since: number; x: number }
 }) {
-  const group = useRef<Group>(null), twist = useRef<Group>(null), zoom = useRef(1), lift = useRef(0)
+  const group = useRef<Group>(null), twist = useRef<Group>(null), zoom = useRef(1), lift = useRef(0), placed = useRef(false)
   // Per switch: slide from where this book stood, or drop in if it was not on screen. Armed in the frame loop, not during render.
   const arrival = useRef<Arrival>({ since:-1,drop:false,done:true })
   const invalidate = useThree(s => s.invalidate)
@@ -53,6 +53,14 @@ function BookModel({ slot, copy, active, lit, motion, hits, reduced, pages, tran
   const faces = useMemo(() => details ? [binding(book,'front', image),binding(book,'back')] : [],[details,book,image])
   useEffect(() => () => faces.forEach(map => map.dispose()),[faces])
   useEffect(() => invalidate(),[lit,invalidate])
+  // Place newly mounted books at their shelf slot before paint so scrolling never flashes a book at (0, 0, 0).
+  useLayoutEffect(() => {
+    if (placed.current || !group.current || fall) return
+    placed.current = true
+    const x = motion.at(slot.x) + copy * motion.period, bow = arc(x, motion.span / 2)
+    group.current.position.set(x, FLOOR + h / 2, bow.z)
+    group.current.rotation.set(0, bow.yaw, tilt)
+  },[copy,fall,h,motion,slot.x,tilt])
   const springs = useSpring({ reveal: active ? 1 : 0, from: { reveal: 0 }, immediate: reduced,
     config: { tension: 190, friction: 27 }, onChange: () => invalidate() })
   useFrame((_,dt) => {
@@ -95,6 +103,7 @@ function BookModel({ slot, copy, active, lit, motion, hits, reduced, pages, tran
       if (time > SETTLED) come.done = true
       else invalidate()
     }
+    group.current.userData.moving = !come.done
     group.current.position.set((x + dx) * (1 - t), (FLOOR + h / 2 + lift.current + dy) * (1 - t) + 0.27 * t, bow.z * (1 - z) + 1.6 * z)
     group.current.rotation.set(0, bow.yaw * (1 - t) - 1.36 * turn, tilt * (1 - t) - 0.035 * turn)
     group.current.scale.setScalar(1 + t * (0.29 + zoom.current - 1))
@@ -104,7 +113,7 @@ function BookModel({ slot, copy, active, lit, motion, hits, reduced, pages, tran
     e.stopPropagation()
     hits.down(e.nativeEvent, book.id, e.object.name === 'cover', active)
   }
-  return <group name={'Book ' + book.id} ref={group} userData={{ falling:!!fall }} onPointerOver={e => { e.stopPropagation(); if (e.pointerType === 'mouse') hits.hover(book.id) }}
+  return <group name={'Book ' + book.id} ref={group} userData={{ falling:!!fall, moving:!!transition }} onPointerOver={e => { e.stopPropagation(); if (e.pointerType === 'mouse') hits.hover(book.id) }}
     onPointerOut={() => hits.hover(undefined)} onPointerDown={down}>
     <group ref={twist}>
       <mesh geometry={box} material={pages} scale={[w * .91,h - .048,d - .043]}/>
