@@ -28,6 +28,10 @@ Dials: DESIGN_VARIANCE 4 · MOTION_INTENSITY 4 · VISUAL_DENSITY 3.
 | `--rust` (amber accent; name kept) | #8f5a10 | #e3a94f | the single accent: tab underline, Import outline, Open book, Save, bookmark ribbon |
 | `--rust-deep` | #74480b | #f0c27a | accent hover |
 | `--on-rust` | #fffaf0 | #14100a | text on accent |
+| `--danger` | #b42318 | #f28b82 | semantic error and destructive confirmation role (kept separate from amber accent) |
+| `--danger-deep` | #912018 | #f6aea9 | destructive hover |
+| `--danger-tint` | danger 10% | danger 14% | destructive ghost hover fill |
+| `--on-danger` | #fffaf8 | #200806 | text on solid danger pill |
 | `--tint` | amber 10% | amber 12% | accent hover fill and focus halo (replaces color-mix for older browsers) |
 | `--lamp` | amber .13 | amber .2 | radial pool of light behind the books (`.stage::before`) |
 
@@ -42,11 +46,12 @@ Palette family: Forest (deep green, bone, amber). The warm beige / brass / espre
 
 ## Controls (`src/App.module.css`)
 - `.primary`: solid accent pill (Save, Create, Done). `.outline`: amber-outlined pill (Import). `.link`: amber underlined text (Open book).
+- `.danger`: solid semantic danger pill (Confirm delete). `.dangerGhost`: ghost text + icon in `--danger` with `--danger-tint` hover (Delete shelf, Delete highlight).
 - `.ghost`: text + icon, no border, `--field` background on hover (masthead tools, Back to shelf, Explore sample shelf, footer links, Stats back).
 - `.icon`: round icon-only button, always with `aria-label`.
 - `.secondary`: filled neutral pill (dialog actions).
 - `.group`: segmented pill container on `--surface` with a 1px `--line` border (reader footer stepper).
-- Hover transitions 180ms, `:active` scale(.98), 2px accent focus ring with 3px offset. Controls are 40px tall on desktop and at least 44px on phones and coarse pointers. `prefers-reduced-motion` removes transitions and the press scale.
+- Hover transitions `var(--t-fast)` (140ms) with `var(--ease)` (`cubic-bezier(.22,.61,.36,1)`), overlays/sheets `var(--t-mid)` (220ms), progress/bars `var(--t-slow)` (320ms), `:active` `scale(.975)`, 2px accent focus ring with 3px offset. Controls are 40px tall on desktop and at least 44px on phones and coarse pointers. `prefers-reduced-motion` removes transitions and the press scale.
 
 ## Icons
 `@phosphor-icons/react`, regular weight, 14-20px, named `*Icon` imports (tree-shaken), `aria-hidden="true"` on every icon. Mapping: Import Plus · Library tools SlidersHorizontal · Reading stats ChartBar · search MagnifyingGlass · selects CaretDown · prev/next and back CaretLeft/CaretRight · Pause/Play · zoom MagnifyingGlassMinus/Plus · Reset view ArrowCounterClockwise · close/dismiss X. Reader: DotsThree (bold) Reading options · NotePencil notes, Edit and Add note · Moon/Sun night mode · Minus/Plus around TextAa (EPUB) or MagnifyingGlass (PDF) · BookmarkSimple, Highlighter, ArrowBendDownRight menu rows · Trash delete · Export export.

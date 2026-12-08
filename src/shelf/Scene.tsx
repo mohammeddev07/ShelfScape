@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { OrthographicCamera } from '@react-three/drei'
 import { useSpring } from '@react-spring/three'
@@ -6,6 +6,7 @@ import { BoxGeometry, Group, PlaneGeometry, Quaternion, Texture, MeshStandardMat
 import { db } from '../db'
 import { useResolvedTheme } from '../theme'
 import { binding, pageTexture } from './bindings'
+import { enhanceCloth } from './design'
 
 import { arc, CAMERA, EDGE, FLOOR, layout, VIEW, type Slot, type Motion, type Hits, type Transition } from './layout'
 import { bounce, DROP_DELAY, DROP_MS, easeOut, fallPose, SETTLED, SLIDE_DELAY, SLIDE_MS, stagger } from './tween'
@@ -25,13 +26,13 @@ function BookModel({ slot, copy, active, lit, motion, hits, reduced, pages, tran
   slot: Slot; copy: number; active: boolean; lit: boolean; motion: Motion; hits: Hits; reduced: boolean; pages: MeshStandardMaterial
   transition?: Transition; fall?: { since: number; x: number }
 }) {
-  const group = useRef<Group>(null), twist = useRef<Group>(null), zoom = useRef(1), lift = useRef(0)
+  const group = useRef<Group>(null), twist = useRef<Group>(null), zoom = useRef(1), lift = useRef(0), placed = useRef(false)
   // Per switch: slide from where this book stood, or drop in if it was not on screen. Armed in the frame loop, not during render.
   const arrival = useRef<Arrival>({ since:-1,drop:false,done:true })
   const invalidate = useThree(s => s.invalidate)
   const { book, w, h, d, tilt } = slot
   const spine = useMap(useMemo(() => binding(book,'spine'),[book]))
-  const cloth = useMap(useMemo(() => new MeshStandardMaterial({color:book.color,roughness:.83}),[book.color]))
+  const cloth = useMap(useMemo(() => new MeshStandardMaterial({color:enhanceCloth(book.color,book.title),roughness:.72,metalness:.02}),[book.color,book.title]))
   const [image, setImage] = useState<HTMLImageElement>()
   useEffect(() => {
     if (!active) return
@@ -52,6 +53,14 @@ function BookModel({ slot, copy, active, lit, motion, hits, reduced, pages, tran
   const faces = useMemo(() => details ? [binding(book,'front', image),binding(book,'back')] : [],[details,book,image])
   useEffect(() => () => faces.forEach(map => map.dispose()),[faces])
   useEffect(() => invalidate(),[lit,invalidate])
+  // Place newly mounted books at their shelf slot before paint so scrolling never flashes a book at (0, 0, 0).
+  useLayoutEffect(() => {
+    if (placed.current || !group.current || fall) return
+    placed.current = true
+    const x = motion.at(slot.x) + copy * motion.period, bow = arc(x, motion.span / 2)
+    group.current.position.set(x, FLOOR + h / 2, bow.z)
+    group.current.rotation.set(0, bow.yaw, tilt)
+  },[copy,fall,h,motion,slot.x,tilt])
   const springs = useSpring({ reveal: active ? 1 : 0, from: { reveal: 0 }, immediate: reduced,
     config: { tension: 190, friction: 27 }, onChange: () => invalidate() })
   useFrame((_,dt) => {
@@ -94,6 +103,7 @@ function BookModel({ slot, copy, active, lit, motion, hits, reduced, pages, tran
       if (time > SETTLED) come.done = true
       else invalidate()
     }
+    group.current.userData.moving = !come.done
     group.current.position.set((x + dx) * (1 - t), (FLOOR + h / 2 + lift.current + dy) * (1 - t) + 0.27 * t, bow.z * (1 - z) + 1.6 * z)
     group.current.rotation.set(0, bow.yaw * (1 - t) - 1.36 * turn, tilt * (1 - t) - 0.035 * turn)
     group.current.scale.setScalar(1 + t * (0.29 + zoom.current - 1))
@@ -103,16 +113,16 @@ function BookModel({ slot, copy, active, lit, motion, hits, reduced, pages, tran
     e.stopPropagation()
     hits.down(e.nativeEvent, book.id, e.object.name === 'cover', active)
   }
-  return <group name={'Book ' + book.id} ref={group} userData={{ falling:!!fall }} onPointerOver={e => { e.stopPropagation(); if (e.pointerType === 'mouse') hits.hover(book.id) }}
+  return <group name={'Book ' + book.id} ref={group} userData={{ falling:!!fall, moving:!!transition }} onPointerOver={e => { e.stopPropagation(); if (e.pointerType === 'mouse') hits.hover(book.id) }}
     onPointerOut={() => hits.hover(undefined)} onPointerDown={down}>
     <group ref={twist}>
       <mesh geometry={box} material={pages} scale={[w * .91,h - .048,d - .043]}/>
       {[-1,1].map(sign => <group key={sign}>
         <mesh geometry={box} position={[sign * (w / 2 - .009),0,0]} scale={[.018,h,d]} material={cloth}/>
         {details && <mesh name={sign === 1 ? 'cover' : 'back'} geometry={plane} rotation-y={sign * Math.PI / 2}
-          position={[sign * (w / 2 + .001),0,0]} scale={[d,h,1]}><meshStandardMaterial map={faces[sign === 1 ? 0 : 1]} roughness={.8}/></mesh>}
+          position={[sign * (w / 2 + .001),0,0]} scale={[d,h,1]}><meshStandardMaterial map={faces[sign === 1 ? 0 : 1]} roughness={.68} metalness={.02}/></mesh>}
       </group>)}
-      <mesh name="spine" geometry={roundedSpine} position={[0,0,d / 2 + .002]} scale={[w,h,1]}><meshStandardMaterial map={spine} roughness={.82}/></mesh>
+      <mesh name="spine" geometry={roundedSpine} position={[0,0,d / 2 + .002]} scale={[w,h,1]}><meshStandardMaterial map={spine} roughness={.68} metalness={.02}/></mesh>
     </group>
   </group>
 }
@@ -162,8 +172,9 @@ export function Scene({ shelf, selected, lit, motion, hits, reduced, onLose, tra
   if (picked && !near.some(n => n.slot === picked && n.copy === 0)) near.push({ slot:picked, copy:0 })
   return <>
     <OrthographicCamera makeDefault position={[0,CAMERA.y,CAMERA.z]} rotation={[-CAMERA.pitch,0,0]} zoom={size.height / VIEW} near={.1} far={50}/>
-    <ambientLight intensity={night ? .9 : 1.45}/><directionalLight position={[-3,6,5]} intensity={night ? 1.8 : 2.3} color={night ? '#ffd2a1' : '#ffeed7'}/>
-    <directionalLight position={[4,3,-3]} intensity={night ? .8 : 1.05} color="#ffe2c4"/>
+    <hemisphereLight args={[night ? '#dce8e0' : '#ffffff', night ? '#202d27' : '#cfd6d1', night ? .95 : 1.35]}/>
+    <directionalLight position={[-3.2,6.2,5.5]} intensity={night ? 2.05 : 2.35} color={night ? '#ffebd2' : '#fff7eb'}/>
+    <directionalLight position={[4.2,3.2,-1.5]} intensity={night ? .8 : .95} color="#ffe4c4"/>
     {near.map(({ slot, copy }) => <BookModel key={slot.book.id + ':' + copy} slot={slot} copy={copy} active={copy === 0 && selected === slot.book.id}
       lit={lit === slot.book.id} motion={motion} reduced={reduced} hits={hits} pages={pageStock} transition={transition}/>)}
     {/* Same key as on the old shelf, so a leaving book keeps its textures while it falls. */}

@@ -60,7 +60,7 @@ async function pdfMetadata(data: ArrayBuffer): Promise<Metadata> {
     return { title: info.Title, author: info.Author, cover: cover ?? undefined }
   } finally { await task.destroy() }
 }
-const colors = ['#394f40', '#8b523b', '#344958', '#76505a', '#79603b', '#41625a', '#715240']
+const colors = ['#254863', '#235347', '#8a432d', '#583b59', '#31573f', '#733041', '#8a622a', '#354566', '#21535c', '#7a4734']
 /** id is the book now holding the file (also for a duplicate); suggestion is a cleaner title to offer, the original filename is kept either way. */
 export interface Imported { message: string; id?: number; suggestion?: string }
 export async function importFile(file: File, attachId?: number): Promise<Imported> {

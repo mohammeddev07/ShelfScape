@@ -1,13 +1,13 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import type { Book } from '../db'
-import { contrast, design, seed, type Design } from './design'
+import { contrast, design, enhanceCloth, seed, type Design } from './design'
 export { seed }
 
 type Ctx = CanvasRenderingContext2D
 type Side = 'spine' | 'front' | 'back'
 interface Paint { ctx: Ctx; w: number; h: number; side: Side; book: Book; d: Design }
-const SERIF = 'Georgia,"Times New Roman",serif', SANS = '"Avenir Next","Helvetica Neue",Arial,sans-serif'
-const DECO = 'Futura,"Century Gothic","Avenir Next",sans-serif', INK = '#2b2119', PAPER = '#efe5c9'
+const SERIF = 'Georgia,"Times New Roman",serif', SANS = 'Geist,"Avenir Next","Helvetica Neue",Arial,sans-serif'
+const DECO = 'Futura,"Century Gothic","Avenir Next",sans-serif', INK = '#241e19', PAPER = '#efe6d2'
 
 function canvas(w: number, h: number) {
   const el = document.createElement('canvas')
@@ -82,17 +82,23 @@ function shade(hex: string, t: number) {
   return '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, '0')).join('')
 }
 function cloth(ctx: Ctx, w: number, h: number, color: string, n: number) {
-  ctx.fillStyle = color; ctx.fillRect(0, 0, w, h)
-  ctx.fillStyle = 'rgba(16,10,6,.06)'
-  for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1)
-  ctx.fillStyle = 'rgba(255,236,200,.05)'
+  // Fine woven bookcloth with subtle tonal depth (no plastic sheen, no muddy speckles).
+  const bg = ctx.createLinearGradient(0, 0, 0, h)
+  bg.addColorStop(0, mixLight(color, 0.06)); bg.addColorStop(0.5, color); bg.addColorStop(1, shade(color, 0.12))
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = 'rgba(255,244,224,.04)'
   for (let x = 1; x < w; x += 3) ctx.fillRect(x, 0, 1, h)
+  ctx.fillStyle = 'rgba(14,10,6,.045)'
+  for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1)
   let rand = n
-  for (let i = 0; i < w * h / 27; i++) {
+  for (let i = 0; i < w * h / 42; i++) {
     rand = (Math.imul(1664525, rand) + 1013904223) >>> 0
-    ctx.fillStyle = i % 2 ? 'rgba(255,230,176,.11)' : 'rgba(16,10,6,.12)'
-    ctx.fillRect(rand % w, (rand >>> 10) % h, i % 3 + 1, 1)
+    ctx.fillStyle = i % 2 ? 'rgba(255,238,205,.075)' : 'rgba(14,10,6,.065)'
+    ctx.fillRect(rand % w, (rand >>> 10) % h, 2, 1)
   }
+}
+function mixLight(hex: string, t: number) {
+  return '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, '0')).join('')
 }
 // A foil-stamped sprig.
 function sprig(ctx: Ctx, x: number, y: number, size: number) {
@@ -218,14 +224,15 @@ const families: Record<Design['family'], (p: Paint) => void> = {
   },
   modern(p) {
     const { ctx, w, h, side, book, d } = p
-    const deep = shade(book.color, 0.35), font = caps(SANS, '700')
+    const base = enhanceCloth(book.color, book.title)
+    const deep = shade(base, 0.28), font = caps(SANS, '700')
     ctx.fillStyle = deep
     if (side === 'spine') {
-      ctx.fillRect(0, 0, w, 54)
-      ctx.fillStyle = d.accent; ctx.fillRect(0, h * 0.74, w, h * 0.26)
+      ctx.fillRect(0, 0, w, 46)
+      ctx.fillStyle = d.accent; ctx.fillRect(0, h * 0.76, w, h * 0.24)
       stamp(ctx, d.foil)
-      spineTitle(ctx, book.title, font, w / 2, 250, w * 0.8, 330)
-      author(p, caps(SANS, '600'), w / 2, 410, w * 0.8, 50, 14)
+      spineTitle(ctx, book.title, font, w / 2, 220, w * 0.8, 280)
+      author(p, caps(SANS, '600'), w / 2, 408, w * 0.8, 44, 14)
       return
     }
     if (side === 'back') { ctx.fillRect(0, h - 120, w, 120); ctx.fillStyle = d.accent; ctx.fillRect(0, h - 140, w * 0.4, 20); return }
@@ -296,28 +303,29 @@ const families: Record<Design['family'], (p: Paint) => void> = {
 export function binding(book: Book, side: Side, image?: HTMLImageElement) {
   const spine = side === 'spine', size = dimensions(book)
   const w = spine ? Math.round(600 * size.w / size.h) : 512, h = spine ? 600 : 800
-  const ctx = canvas(w, h), d = design(book.title, book.color)
-  cloth(ctx, w, h, book.color, seed(book.title))
+  const vivid = enhanceCloth(book.color, book.title)
+  const ctx = canvas(w, h), d = design(book.title, vivid)
+  cloth(ctx, w, h, vivid, seed(book.title))
   if (side === 'front' && image) ctx.drawImage(image, 6, 5, w - 12, h - 10)
   else { ctx.save(); families[d.family]({ ctx, w, h, side, book, d }); ctx.restore() }
-  // Spines: rounded-back light. Covers: the hinge groove sits on the edge next to the spine (left of front, right of back).
+  // Spines: soft rounded-back warm catchlight + deep edge shadow. Covers: subtle hinge groove next to the spine.
   const light = ctx.createLinearGradient(0, 0, w, 0)
   if (spine) {
-    light.addColorStop(0, 'rgba(15,9,5,.42)'); light.addColorStop(0.09, 'rgba(255,241,199,.14)')
-    light.addColorStop(0.2, 'rgba(0,0,0,0)'); light.addColorStop(0.85, 'rgba(0,0,0,0)'); light.addColorStop(1, 'rgba(12,8,3,.36)')
+    light.addColorStop(0, 'rgba(12,8,4,.36)'); light.addColorStop(0.10, 'rgba(255,244,218,.15)')
+    light.addColorStop(0.22, 'rgba(255,244,218,.02)'); light.addColorStop(0.84, 'rgba(0,0,0,0)'); light.addColorStop(1, 'rgba(10,7,4,.34)')
   } else {
     const at = (x: number) => side === 'front' ? x : 1 - x
-    for (const [x, c] of [[0, 'rgba(12,8,3,.35)'], [0.035, 'rgba(255,241,199,.10)'], [0.05, 'rgba(12,8,3,.22)'], [0.075, 'rgba(0,0,0,0)'],
-      [0.93, 'rgba(0,0,0,0)'], [1, 'rgba(12,8,3,.25)']] as const) light.addColorStop(at(x), c)
+    for (const [x, c] of [[0, 'rgba(12,8,4,.30)'], [0.035, 'rgba(255,244,218,.12)'], [0.055, 'rgba(12,8,4,.18)'], [0.08, 'rgba(0,0,0,0)'],
+      [0.93, 'rgba(0,0,0,0)'], [1, 'rgba(10,7,4,.22)']] as const) light.addColorStop(at(x), c)
   }
   ctx.fillStyle = light; ctx.fillRect(0, 0, w, h)
   return texture(ctx)
 }
 export function pageTexture() {
   const ctx = canvas(64, 256)
-  ctx.fillStyle = '#e3d0a9'; ctx.fillRect(0, 0, 64, 256)
+  ctx.fillStyle = '#e8dcc2'; ctx.fillRect(0, 0, 64, 256)
   for (let x = 0; x < 64; x += 2) {
-    ctx.fillStyle = 'rgba(100,70,40,' + (0.06 + x % 7 / 48) + ')'; ctx.fillRect(x, 0, 1, 256)
+    ctx.fillStyle = 'rgba(110,85,55,' + (0.05 + x % 7 / 54) + ')'; ctx.fillRect(x, 0, 1, 256)
   }
   return texture(ctx)
 }
