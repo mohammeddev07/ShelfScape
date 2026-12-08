@@ -362,7 +362,9 @@ try {
   for (let i=0;i<10;i++) {
     await large.page.mouse.wheel(1100,0); await large.page.waitForTimeout(120); measured.push(await metrics(large.page))
   }
-  await large.page.mouse.move(2,2); await large.page.waitForTimeout(550)
+  await large.page.mouse.move(2,2)
+  // Wait for the last software-WebGL frame from scrolling/pointer-leave to finish before checking idle stillness.
+  await large.page.waitForTimeout(800)
   const idle = await metrics(large.page); await large.page.waitForTimeout(350)
   assert.equal((await metrics(large.page)).frames,idle.frames)
   assert(Math.max(...measured.map(m=>m.textures)) < 50)
@@ -585,7 +587,7 @@ try {
   await sh.getByRole('button',{name:'All books',exact:true}).click(); await sh.getByText('30 volumes',{exact:true}).waitFor()
   await sh.waitForFunction(() => window.testScene?.children.filter(o => o.name.startsWith('Book ')).length > 10)
   const shelfBox = await sh.locator('canvas').first().boundingBox()
-  await sh.mouse.move(shelfBox.x + shelfBox.width / 2,shelfBox.y + 20); await sh.mouse.wheel(700,0); await sh.waitForTimeout(500)
+  await sh.mouse.move(shelfBox.x + shelfBox.width / 2,shelfBox.y + 20); await sh.mouse.wheel(700,0); await sh.waitForTimeout(900)   // let the Tech -> All books slide (680ms) settle before snapshotting
   const placed = () => sh.evaluate(() => window.testScene.children.filter(o => o.name.startsWith('Book ')).map(o => o.name + ':' + o.position.x.toFixed(2)).sort().join())
   const browsed = await placed()
   const switchTo = name => sh.evaluate(name => [...document.querySelectorAll('nav[aria-label=Shelves] button')].find(b => b.textContent === name).click(),name)

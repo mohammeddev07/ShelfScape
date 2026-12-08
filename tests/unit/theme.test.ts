@@ -17,4 +17,5 @@ for (const [name, re] of [['light', /:root\{([^}]*)\}/], ['dark', /:root\[data-t
     assert.ok(contrast(t.danger, t.surface) >= 4.5, 'danger on surface')
     assert.ok(contrast(t['on-danger'], t.danger) >= 4.5, 'on-danger on danger')
     assert.ok(contrast(t['on-rust'], t.rust) >= 4.5, 'on-rust on rust')
+    assert.ok(contrast(t['on-tonal'], t.tonal) >= 4.5, 'on-tonal on tonal')
   })
