@@ -492,6 +492,8 @@ try {
   await motion.page.getByText('Explore sample shelf').click()
   await motion.page.mouse.move(0,0)
   await motion.page.waitForFunction(()=>!!window.testScene?.getObjectByName('Book -1'))
+  // Switching to the sample shelf holds auto-spin until SETTLED (1500ms); wait for books to settle before measuring spin.
+  await motion.page.waitForFunction(() => window.testScene?.children.every(o => !o.name.startsWith('Book ') || !o.userData.moving),null,{timeout:15000})
   // The shelf spins on its own (no pause button), and holds still under the pointer.
   const spineX = () => motion.page.evaluate(() => window.testScene.getObjectByName('Book -1').position.x)
   const initialX = await spineX(); await motion.page.waitForTimeout(1000)
