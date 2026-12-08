@@ -52,8 +52,7 @@ function BookModel({ slot, copy, active, lit, motion, hits, reduced, pages, tran
   const details = active
   const faces = useMemo(() => details ? [binding(book,'front', image),binding(book,'back')] : [],[details,book,image])
   useEffect(() => () => faces.forEach(map => map.dispose()),[faces])
-  const wasLit = useRef(lit)
-  useEffect(() => { if (wasLit.current !== lit) { wasLit.current = lit; invalidate() } },[lit,invalidate])
+  useEffect(() => invalidate(),[lit,invalidate])
   const springs = useSpring({ reveal: active ? 1 : 0, from: { reveal: 0 }, immediate: reduced,
     config: { tension: 190, friction: 27 }, onChange: () => invalidate() })
   useFrame((_,dt) => {
