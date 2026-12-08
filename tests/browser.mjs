@@ -587,7 +587,12 @@ try {
   await sh.getByRole('button',{name:'All books',exact:true}).click(); await sh.getByText('30 volumes',{exact:true}).waitFor()
   await sh.waitForFunction(() => window.testScene?.children.filter(o => o.name.startsWith('Book ')).length > 10)
   const shelfBox = await sh.locator('canvas').first().boundingBox()
-  await sh.mouse.move(shelfBox.x + shelfBox.width / 2,shelfBox.y + 20); await sh.mouse.wheel(700,0); await sh.waitForTimeout(900)   // let the Tech -> All books slide (680ms) settle before snapshotting
+  const waitShelfSettled = async () => {
+    await sh.waitForFunction(() => window.testScene?.children.every(o => !o.name.startsWith('Book ') || (!o.userData.falling && !o.userData.moving)),null,{timeout:15000})
+    await sh.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))
+  }
+  await sh.mouse.move(shelfBox.x + shelfBox.width / 2,shelfBox.y + 20); await sh.mouse.wheel(700,0)
+  await waitShelfSettled()
   const placed = () => sh.evaluate(() => window.testScene.children.filter(o => o.name.startsWith('Book ')).map(o => o.name + ':' + o.position.x.toFixed(2)).sort().join())
   const browsed = await placed()
   const switchTo = name => sh.evaluate(name => [...document.querySelectorAll('nav[aria-label=Shelves] button')].find(b => b.textContent === name).click(),name)
@@ -599,8 +604,8 @@ try {
   // removed, then leaves the scene. Polling for a mid-air pose is unreliable where one software WebGL frame outlasts the fall.
   await sh.waitForFunction(n => window.testScene.getObjectByName('Book ' + n)?.userData.falling === true,leaver,{timeout:15000})
   await sh.waitForFunction(n => !window.testScene.getObjectByName('Book ' + n),leaver,{timeout:15000})
-  await sh.getByText('3 volumes',{exact:true}).waitFor(); await sh.waitForTimeout(300)
-  await switchTo('All books'); await sh.waitForTimeout(1800)   // newcomers land, the slid books settle
+  await sh.getByText('3 volumes',{exact:true}).waitFor(); await waitShelfSettled()
+  await switchTo('All books'); await sh.getByText('30 volumes',{exact:true}).waitFor(); await waitShelfSettled()   // newcomers land, the slid books settle
   assert.equal(await placed(),browsed)
   // Reduced motion switches instantly: the leaving books are gone at once.
   await sh.emulateMedia({reducedMotion:'reduce'}); await sh.waitForTimeout(150)
