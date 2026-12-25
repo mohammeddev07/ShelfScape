@@ -1,0 +1,712 @@
+/* ThemeToggle */
+.themeToggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease-spring),
+    box-shadow var(--t-fast) var(--ease);
+}
+
+.themeToggle:hover:not(:disabled) {
+  color: var(--rust);
+  border-color: var(--edge);
+  background: var(--field);
+}
+
+.themeToggleIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 320ms var(--ease-spring);
+}
+
+.themeToggle[aria-pressed="true"] .themeToggleIcon {
+  transform: rotate(-18deg);
+}
+
+/* CheckmarkDraw */
+.checkmarkSvg {
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.checkmarkCircle {
+  stroke-dasharray: 62;
+  stroke-dashoffset: 0;
+  transform-origin: center;
+  transform: rotate(-90deg);
+  animation: ss-check-circle 280ms var(--ease-emphasized) both;
+}
+
+.checkmarkTick {
+  stroke-dasharray: 18;
+  stroke-dashoffset: 0;
+  animation: ss-check-tick 220ms var(--ease-spring) 180ms both;
+}
+
+/* ProgressButton */
+.progressBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  min-width: 112px;
+  padding: 0 18px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background: var(--rust);
+  color: var(--on-rust);
+  font-weight: 500;
+  font-size: 0.9375rem;
+  letter-spacing: -0.005em;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition:
+    background-color 280ms var(--ease-emphasized),
+    color 240ms var(--ease),
+    border-color 240ms var(--ease),
+    min-width 320ms var(--ease-spring),
+    padding 280ms var(--ease-emphasized),
+    height 280ms var(--ease-emphasized),
+    transform var(--t-fast) var(--ease-spring),
+    box-shadow 260ms var(--ease);
+}
+
+.progressBtn:hover:not(:disabled) {
+  background: var(--rust-deep);
+  color: var(--on-rust);
+}
+
+.progressBtnRunning {
+  min-width: 148px;
+  padding: 0 14px;
+  background: var(--field);
+  color: var(--ink);
+  border-color: var(--line);
+  cursor: progress;
+}
+
+.progressBtnRunning:hover:not(:disabled) {
+  background: var(--field);
+  color: var(--ink);
+}
+
+.progressTrack {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.progressFill {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--progress-blue);
+  transform-origin: left center;
+  transition: transform 260ms var(--ease-emphasized);
+}
+
+.progressFillShimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(255 255 255 / 0.35) 50%,
+    transparent 100%
+  );
+  animation: ss-progress-indeterminate 1.1s var(--ease) infinite;
+}
+
+.progressBtnDone {
+  background: var(--progress-blue);
+  color: var(--on-progress-blue);
+  border-color: transparent;
+  box-shadow: 0 4px 16px -4px rgb(37 99 235 / 0.45);
+}
+
+.progressBtnDone:hover:not(:disabled) {
+  background: var(--progress-blue-deep);
+  color: var(--on-progress-blue);
+}
+
+.progressBtnError {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+.progressBtnError:hover:not(:disabled) {
+  background: var(--danger-deep);
+  color: var(--on-danger);
+}
+
+/* SkeletonReveal */
+.skeletonContainer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  position: relative;
+}
+
+.skeletonLayer,
+.skeletonContent {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.skeletonLayer {
+  pointer-events: none;
+  opacity: 1;
+  visibility: visible;
+  filter: blur(0px);
+  transform: scale(1);
+  transition:
+    opacity 320ms var(--ease-emphasized),
+    filter 320ms var(--ease-emphasized),
+    transform 320ms var(--ease-emphasized),
+    visibility 0s linear 0s;
+}
+
+.skeletonLayerHidden {
+  opacity: 0;
+  visibility: hidden;
+  filter: blur(4px);
+  transform: scale(0.992);
+  transition:
+    opacity 320ms var(--ease-emphasized),
+    filter 320ms var(--ease-emphasized),
+    transform 320ms var(--ease-emphasized),
+    visibility 0s linear 320ms;
+}
+
+.skeletonContent {
+  opacity: 0;
+  filter: blur(3px);
+  transform: translateY(4px);
+  transition:
+    opacity 360ms var(--ease-emphasized),
+    filter 360ms var(--ease-emphasized),
+    transform 360ms var(--ease-emphasized);
+}
+
+.skeletonContentReady {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+.skeletonBar {
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    var(--field) 25%,
+    var(--surface) 50%,
+    var(--field) 75%
+  );
+  background-size: 200% 100%;
+  animation: ss-shimmer 1.4s linear infinite;
+}
+
+.skeletonPage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 4px;
+}
+
+.skeletonPageTitle {
+  height: 26px;
+  width: 46%;
+  margin-bottom: 10px;
+  border-radius: 10px;
+}
+
+.skeletonPageLine {
+  height: 14px;
+  width: 100%;
+}
+
+.skeletonPageGap {
+  height: 10px;
+}
+
+.skeletonCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 16px;
+}
+
+.skeletonCard {
+  aspect-ratio: 3 / 4;
+  border-radius: 12px;
+}
+
+.skeletonStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+.skeletonStatTile {
+  height: 82px;
+  border-radius: 14px;
+}
+
+/* OriginMenu */
+.originMenu {
+  position: absolute;
+  z-index: 60;
+  min-width: 180px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: scale(0.82);
+  pointer-events: none;
+  transition:
+    opacity 180ms var(--ease-emphasized),
+    transform 260ms var(--ease-spring);
+  will-change: transform, opacity;
+}
+
+.originMenuOpen {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+/* ExpandableSearch */
+.searchShell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  width: 40px;
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition:
+    width 320ms var(--ease-spring),
+    background-color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+}
+
+.searchShellExpanded {
+  width: min(260px, 68vw);
+  border-color: var(--edge);
+  background: var(--surface);
+}
+
+.searchShell:focus-within {
+  border-color: var(--rust);
+  box-shadow: 0 0 0 3px var(--tint);
+}
+
+.searchTrigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 9999px;
+  color: var(--muted);
+  transition:
+    color var(--t-fast) var(--ease),
+    transform 260ms var(--ease-spring);
+}
+
+.searchShellExpanded .searchTrigger {
+  color: var(--rust);
+  transform: translateX(2px);
+}
+
+.searchInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 38px;
+  padding: 0 8px 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms var(--ease);
+}
+
+.searchInput:focus-visible {
+  outline: none;
+}
+
+.searchInput::placeholder {
+  color: var(--muted);
+}
+
+.searchShellExpanded .searchInput {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.searchClear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  margin-right: 4px;
+  border-radius: 9999px;
+  color: var(--muted);
+}
+
+.searchClear:hover:not(:disabled) {
+  background: var(--field);
+  color: var(--ink);
+}
+
+/* VelocityTilt */
+.velocityTilt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  will-change: transform;
+}
+
+.velocityTilt:active {
+  cursor: grabbing;
+}
+
+/* Odometer */
+.odometer {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.odometerStatic {
+  display: inline-block;
+  min-width: 0;
+  white-space: pre;
+}
+
+.odometerWindow {
+  display: inline-block;
+  min-width: 0;
+  height: 1.15em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.odometerStrip {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  will-change: transform;
+  transition: transform 420ms var(--ease-spring);
+}
+
+.odometerDigit {
+  display: block;
+  min-width: 0;
+  height: 1.15em;
+  line-height: 1.15em;
+  text-align: center;
+}
+
+/* DraggableList */
+.dragList {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dragItem {
+  position: relative;
+  border-radius: 14px;
+  transition:
+    transform 220ms var(--ease-emphasized),
+    box-shadow 220ms var(--ease-emphasized);
+  will-change: transform;
+}
+
+.dragItemLifted {
+  z-index: 20;
+  transition: box-shadow 180ms var(--ease-emphasized);
+  box-shadow: var(--shadow);
+}
+
+/* ToastStack */
+.toastViewport {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 120;
+  width: min(360px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.toastPile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+}
+
+.toastCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: 0.9rem;
+  transition:
+    transform 300ms var(--ease-spring),
+    opacity 240ms var(--ease-emphasized),
+    margin 300ms var(--ease-spring);
+  will-change: transform, opacity;
+}
+
+.toastCardStacked {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.toastCardFront {
+  position: relative;
+}
+
+.toastCardExpanded {
+  position: relative;
+  margin-top: 8px;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+.toastCardExpanded:first-child {
+  margin-top: 0;
+}
+
+.toastDot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--rust);
+}
+
+.toastDotSuccess {
+  background: var(--progress-blue);
+}
+
+.toastDotDanger {
+  background: var(--danger);
+}
+
+.toastMsg {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.toastAction {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--tonal);
+  color: var(--on-tonal);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.toastAction:hover:not(:disabled) {
+  background: var(--rust);
+  color: var(--on-rust);
+}
+
+.toastDismiss {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 9999px;
+  color: var(--muted);
+}
+
+.toastDismiss:hover:not(:disabled) {
+  background: var(--field);
+  color: var(--ink);
+}
+
+/* DeleteCollapse & SwipeRow */
+.deleteCollapse {
+  overflow: hidden;
+  perspective: 600px;
+  transition:
+    height 260ms var(--ease-emphasized),
+    opacity 220ms var(--ease-emphasized),
+    margin 260ms var(--ease-emphasized);
+}
+
+.deleteCollapseInner {
+  transform-origin: top center;
+  transition: transform 260ms var(--ease-emphasized);
+}
+
+.deleteCollapseFolding .deleteCollapseInner {
+  transform: rotateX(-16deg) scaleY(0.84);
+}
+
+.swipeOuter {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  touch-action: pan-y;
+}
+
+.swipeActionRight {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 18px;
+  background: var(--danger);
+  color: var(--on-danger);
+  overflow: hidden;
+}
+
+.swipeActionLeft {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-left: 18px;
+  background: var(--tonal);
+  color: var(--on-tonal);
+  overflow: hidden;
+}
+
+.swipeActionBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: inherit;
+  white-space: nowrap;
+}
+
+.swipeActionBtn:hover:not(:disabled) {
+  color: inherit;
+}
+
+.swipeContent {
+  position: relative;
+  z-index: 2;
+  background: var(--surface);
+  will-change: transform;
+}
+
+.swipeContentSpring {
+  transition: transform 260ms var(--ease-spring);
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .themeToggle,
+  .searchShell {
+    height: 44px;
+  }
+
+  .themeToggle {
+    width: 44px;
+  }
+
+  .searchShell {
+    width: 44px;
+  }
+
+  .searchShellExpanded {
+    width: min(260px, 76vw);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkmarkCircle,
+  .checkmarkTick,
+  .skeletonBar,
+  .progressFillShimmer {
+    animation: none !important;
+  }
+
+  .skeletonLayer,
+  .skeletonContent,
+  .originMenu,
+  .odometerStrip,
+  .dragItem,
+  .toastCard,
+  .deleteCollapse,
+  .deleteCollapseInner,
+  .swipeContentSpring {
+    transition: none !important;
+  }
+}

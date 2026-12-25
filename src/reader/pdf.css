@@ -1,4 +1,5 @@
-.pdfPage{position:relative;margin:0 auto;background:white;border-radius:2px;box-shadow:var(--shadow)}
+.pdfPage{position:relative;margin:0 auto;background:white;border-radius:2px;box-shadow:var(--shadow);overflow:hidden}
+.pdfPageInner{position:relative;transform-origin:0 0}
 .pdfPage canvas{display:block;width:100%;height:100%}
 .textLayer{position:absolute;inset:0;overflow:clip;line-height:1;text-align:initial;letter-spacing:normal;word-spacing:normal;text-size-adjust:none;transform-origin:0 0;--min-font-size:1;--text-scale-factor:calc(var(--total-scale-factor)*var(--min-font-size));--min-font-size-inv:calc(1 / var(--min-font-size))}
 .textLayer :is(span,br){color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0;user-select:text}
@@ -10,6 +11,30 @@
 .highlightLayer .mark{position:absolute;opacity:.4;mix-blend-mode:multiply}
 .highlightLayer .bookmark{opacity:1;mix-blend-mode:normal;border-bottom:2px solid var(--rust)}
 /* ponytail: inversion also inverts photos; per-image handling if users complain */
-:root[data-theme=dark] .pdfPage canvas{filter:invert(.88) hue-rotate(180deg)}
-:root[data-theme=dark] .highlightLayer .mark{mix-blend-mode:screen}
-:root[data-theme=dark] .highlightLayer .bookmark{mix-blend-mode:normal}
+:root[data-theme=dark] :not([data-paper]) .pdfPage canvas{filter:invert(.88) hue-rotate(180deg) contrast(1.05)}
+:root[data-theme=dark] :not([data-paper]) .highlightLayer .mark{mix-blend-mode:screen}
+:root[data-theme=dark] :not([data-paper]) .highlightLayer .bookmark{mix-blend-mode:normal}
+
+[data-paper="paper"] .pdfPage{background:white}
+[data-paper="paper"] .pdfPage canvas{filter:none}
+[data-paper="paper"] .highlightLayer .mark{mix-blend-mode:multiply}
+
+[data-paper="sepia"] .pdfPage{background:#f4ead7}
+[data-paper="sepia"] .pdfPage canvas{filter:sepia(.28) brightness(.96) contrast(.98)}
+[data-paper="sepia"] .highlightLayer .mark{mix-blend-mode:multiply}
+
+[data-paper="sage"] .pdfPage{background:#e6eee7}
+[data-paper="sage"] .pdfPage canvas{filter:sepia(.14) hue-rotate(65deg) saturate(.75) brightness(.95) contrast(.98)}
+[data-paper="sage"] .highlightLayer .mark{mix-blend-mode:multiply}
+
+[data-paper="night"] .pdfPage{background:#1c1b19}
+[data-paper="night"] .pdfPage canvas{filter:invert(.88) hue-rotate(180deg) contrast(1.05)}
+[data-paper="night"] .highlightLayer .mark{mix-blend-mode:screen}
+[data-paper="night"] .highlightLayer .bookmark{mix-blend-mode:normal}
+[data-paper="night"] .textLayer ::selection{background:rgb(227 169 79 / .28)}
+
+[data-paper="contrast"] .pdfPage{background:#09090b}
+[data-paper="contrast"] .pdfPage canvas{filter:invert(.96) hue-rotate(180deg) contrast(1.18)}
+[data-paper="contrast"] .highlightLayer .mark{mix-blend-mode:screen}
+[data-paper="contrast"] .highlightLayer .bookmark{mix-blend-mode:normal}
+[data-paper="contrast"] .textLayer ::selection{background:rgb(255 209 102 / .32)}

@@ -31,8 +31,21 @@ export interface Progress {
   finished?: number               // epoch ms first finished; never cleared
   updated: number
 }
+export type BookmarkCategory = 'page' | 'quote' | 'revisit' | 'note'
 /** One of many bookmarks in a book: a page (no text) or a passage (location.text). where/order as for Annotation; created 0 = unknown (migrated). */
-export interface Bookmark { id?: number; book: number; location: Location; where: string; order: number; excerpt: string; created: number }
+export interface Bookmark {
+  id?: number
+  book: number
+  location: Location
+  where: string
+  order: number
+  excerpt: string
+  created: number
+  label?: string
+  note?: string
+  category?: BookmarkCategory
+  sortOrder?: number
+}
 /** A named custom shelf; "All books" is implicit. books holds Book ids. */
 export interface BookShelf { id: number; name: string; books: number[]; created: number }
 export type HighlightColor = 'yellow' | 'green' | 'blue' | 'pink'

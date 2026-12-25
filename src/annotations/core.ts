@@ -1,4 +1,4 @@
-import type { Annotation, Bookmark, HighlightColor, Location } from '../db'
+import type { Annotation, Bookmark, BookmarkCategory, HighlightColor, Location } from '../db'
 
 export const COLORS: Record<HighlightColor, { label: string; fill: string }> = {
   yellow: { label: 'Important', fill: '#f2c94c' },
@@ -7,6 +7,26 @@ export const COLORS: Record<HighlightColor, { label: string; fill: string }> = {
   pink: { label: 'Quote', fill: '#e39ab0' },
 }
 export const COLOR_ORDER: HighlightColor[] = ['yellow', 'green', 'blue', 'pink']
+
+export const BOOKMARK_CATEGORIES: readonly { id: BookmarkCategory; label: string }[] = [
+  { id: 'page', label: 'Page' },
+  { id: 'quote', label: 'Quote' },
+  { id: 'revisit', label: 'Revisit' },
+  { id: 'note', label: 'Note' },
+]
+
+export function categoryLabel(cat?: BookmarkCategory): string {
+  return BOOKMARK_CATEGORIES.find((c) => c.id === cat)?.label ?? 'Page'
+}
+
+export function sortBookmarks<T extends Bookmark>(list: T[]): T[] {
+  return [...list].sort((a, b) => {
+    const sa = a.sortOrder ?? Number.MAX_SAFE_INTEGER
+    const sb = b.sortOrder ?? Number.MAX_SAFE_INTEGER
+    if (sa !== sb) return sa - sb
+    return a.order - b.order || a.created - b.created
+  })
+}
 
 /** Index of `quote` in `source`: the recorded `offset` if it still matches, else the nearest occurrence, else the first. -1 if absent. */
 export function findQuote(source: string, quote: string, offset?: number): number {
@@ -46,7 +66,12 @@ export function toMarkdown(book: { title: string; author: string }, list: Annota
   }
   if (bookmarks.length) {
     lines.push('## Bookmarks')
-    for (const b of sortAnnotations(bookmarks)) lines.push(`- ${b.where}${b.excerpt ? `: ${b.excerpt.replace(/\s+/g, ' ')}` : ''}`)
+    for (const b of sortAnnotations(bookmarks)) {
+      const title = b.label ? `${b.label} (${b.where})` : b.where
+      const detail = b.excerpt ? `: ${b.excerpt.replace(/\s+/g, ' ')}` : ''
+      const note = b.note ? ` — ${b.note.replace(/\s+/g, ' ')}` : ''
+      lines.push(`- ${title}${detail}${note}`)
+    }
     lines.push('')
   }
   return lines.join('\n')
