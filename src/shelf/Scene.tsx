@@ -4,6 +4,7 @@ import { OrthographicCamera } from '@react-three/drei'
 import { useSpring } from '@react-spring/three'
 import { BoxGeometry, Group, PlaneGeometry, Quaternion, Texture, MeshStandardMaterial } from 'three'
 import { db } from '../db'
+import { extractCoverColor, fetchAndCacheCover, getCachedCoverColor, localSampleCoverUrl } from '../library/covers'
 import { useResolvedTheme } from '../theme'
 import { binding, pageTexture } from './bindings'
 import { enhanceCloth } from './design'
@@ -31,28 +32,43 @@ function BookModel({ slot, copy, active, lit, motion, hits, reduced, pages, tran
   const arrival = useRef<Arrival>({ since:-1,drop:false,done:true })
   const invalidate = useThree(s => s.invalidate)
   const { book, w, h, d, tilt } = slot
-  const spine = useMap(useMemo(() => binding(book,'spine'),[book]))
-  const cloth = useMap(useMemo(() => new MeshStandardMaterial({color:enhanceCloth(book.color,book.title),roughness:.72,metalness:.02}),[book.color,book.title]))
   const [image, setImage] = useState<HTMLImageElement>()
+  const [coverColor, setCoverColor] = useState<string | undefined>(() => getCachedCoverColor(book.id))
   useEffect(() => {
-    if (!active) return
+    const controller = new AbortController()
     let live = true, url: string | undefined
     const apply = (src: string) => {
       const im = new Image()
-      im.onload = () => { if (live) setImage(im) }
+      im.crossOrigin = 'anonymous'
+      im.onload = () => {
+        if (!live) return
+        const extracted = extractCoverColor(book.id, im)
+        if (extracted) setCoverColor(extracted)
+        if (active) setImage(im)
+      }
       im.src = src
     }
-    if (book.sample && book.format === 'epub') apply(book.sample.replace('/samples/','/art/').replace('.epub','.jpg'))
-    else db.art.get(book.id).then(asset => {
-      if (!live || !asset) return
-      url = URL.createObjectURL(asset.blob); apply(url)
-    }).catch(() => {})
-    return () => { live = false; setImage(undefined); if (url) URL.revokeObjectURL(url) }
-  }, [active,book.id,book.sample,book.format])
+    const sampleCover = localSampleCoverUrl(book)
+    if (sampleCover) {
+      apply(sampleCover)
+    } else {
+      db.art.get(book.id).then(async asset => {
+        if (!live) return
+        const blob = asset?.blob ?? await fetchAndCacheCover(book, controller.signal)
+        if (!live || !blob) return
+        url = URL.createObjectURL(blob)
+        apply(url)
+      }).catch(() => {})
+    }
+    return () => { live = false; controller.abort(); if (!active) setImage(undefined); if (url) URL.revokeObjectURL(url) }
+  }, [active,book])
+  const coloredBook = useMemo(() => (coverColor ? { ...book, color: coverColor } : book), [book, coverColor])
+  const spine = useMap(useMemo(() => binding(coloredBook,'spine'),[coloredBook]))
+  const cloth = useMap(useMemo(() => new MeshStandardMaterial({color:enhanceCloth(coloredBook.color,coloredBook.title),roughness:.72,metalness:.02}),[coloredBook.color,coloredBook.title]))
   const details = active
-  const faces = useMemo(() => details ? [binding(book,'front', image),binding(book,'back')] : [],[details,book,image])
+  const faces = useMemo(() => details ? [binding(coloredBook,'front', image),binding(coloredBook,'back')] : [],[details,coloredBook,image])
   useEffect(() => () => faces.forEach(map => map.dispose()),[faces])
-  useEffect(() => invalidate(),[lit,invalidate])
+  useEffect(() => invalidate(),[lit,coverColor,image,invalidate])
   // Place newly mounted books at their shelf slot before paint so scrolling never flashes a book at (0, 0, 0).
   useLayoutEffect(() => {
     if (placed.current || !group.current || fall) return

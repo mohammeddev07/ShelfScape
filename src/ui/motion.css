@@ -1,0 +1,107 @@
+:root {
+  --progress-blue: #2563eb;
+  --progress-blue-deep: #1d4ed8;
+  --on-progress-blue: #ffffff;
+  --ease-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root[data-theme=dark] {
+  --progress-blue: #3b82f6;
+  --progress-blue-deep: #60a5fa;
+  --on-progress-blue: #ffffff;
+}
+
+/* View Transitions API — ink spread theme toggle */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* Organic ink-bloom Top-Layer edge overlay */
+.ss-ink-bloom {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+  z-index: 2147483647;
+  overflow: visible;
+}
+
+.ss-ink-bloom::backdrop {
+  background: transparent;
+}
+
+/* Fallback ink overlay when View Transitions API is unavailable */
+.ss-ink-fallback {
+  position: fixed;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 9999;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+@keyframes ss-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes ss-check-circle {
+  from {
+    stroke-dashoffset: 62;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ss-check-tick {
+  from {
+    stroke-dashoffset: 18;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ss-progress-indeterminate {
+  0% {
+    transform: translateX(-100%) scaleX(0.35);
+  }
+  50% {
+    transform: translateX(20%) scaleX(0.6);
+  }
+  100% {
+    transform: translateX(140%) scaleX(0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+
+  .ss-ink-fallback {
+    display: none;
+  }
+}

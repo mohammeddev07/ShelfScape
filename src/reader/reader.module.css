@@ -1,0 +1,1333 @@
+/* Reader & Bookmarking UI polish — Material 3 clarity + warm editorial tokens */
+
+.readerImmersive .headerWrap {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.readerImmersive .footerWrap {
+  transform: translateY(100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.readerImmersive .quickMarkFab {
+  opacity: 0;
+  transform: scale(0.84) translateY(10px);
+  pointer-events: none;
+}
+
+.headerWrap {
+  transition:
+    transform 260ms var(--ease-emphasized, cubic-bezier(0.2, 0, 0, 1)),
+    opacity 220ms var(--ease, cubic-bezier(0.22, 0.61, 0.36, 1));
+  will-change: transform, opacity;
+}
+
+.footerWrap {
+  transition:
+    transform 260ms var(--ease-emphasized, cubic-bezier(0.2, 0, 0, 1)),
+    opacity 220ms var(--ease, cubic-bezier(0.22, 0.61, 0.36, 1));
+  will-change: transform, opacity;
+}
+
+.footerWrap::before {
+  display: none;
+}
+
+/* Exit immersive floating pill */
+.exitImmersive {
+  position: absolute;
+  z-index: 6;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--shadow-sm);
+  opacity: 0.78;
+  transition:
+    opacity 180ms var(--ease),
+    background-color 180ms var(--ease),
+    color 180ms var(--ease);
+}
+
+.exitImmersive:hover,
+.exitImmersive:focus-visible {
+  opacity: 1;
+  color: var(--ink);
+  background: var(--field);
+}
+
+/* SkeletonReveal document stage */
+.docStage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  width: min(100%, 977.6px);
+  margin: 0 auto 8px;
+  position: relative;
+  overflow: hidden;
+}
+
+.docStage > div {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.docHost {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  position: relative;
+  touch-action: pan-y;
+}
+
+.docHostSpring {
+  transition: transform 280ms var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* Subtle desktop edge page-turn buttons */
+.sideTurnLeft,
+.sideTurnRight {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 64px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: var(--shadow-sm);
+  opacity: 0.28;
+  transition:
+    opacity 180ms var(--ease),
+    background-color 180ms var(--ease),
+    color 180ms var(--ease),
+    transform 180ms var(--ease);
+}
+
+.sideTurnLeft {
+  left: 6px;
+}
+
+.sideTurnRight {
+  right: 6px;
+}
+
+.sideTurnLeft:hover,
+.sideTurnRight:hover,
+.sideTurnLeft:focus-visible,
+.sideTurnRight:focus-visible {
+  opacity: 1;
+  color: var(--ink);
+  background: var(--field);
+}
+
+.sideTurnLeft:active:not(:disabled),
+.sideTurnRight:active:not(:disabled) {
+  transform: translateY(-50%) scale(0.95);
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .sideTurnLeft,
+  .sideTurnRight {
+    display: none;
+  }
+}
+
+/* Mobile finger page swipe edge indicators */
+.swipeEdgeLeft,
+.swipeEdgeRight {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+.swipeEdgeLeft {
+  left: 12px;
+  transform-origin: left center;
+}
+
+.swipeEdgeRight {
+  right: 12px;
+  transform-origin: right center;
+}
+
+.swipeEdgeBlocked {
+  color: var(--muted);
+  background: var(--field);
+}
+
+/* Header bookmark controls */
+.headerActions {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: -6px;
+}
+
+.markActive {
+  color: var(--rust);
+}
+
+.markPulse {
+  color: var(--rust);
+}
+
+/* OriginMenu: Reading Options */
+.optionsMenu {
+  top: calc(env(safe-area-inset-top) + 60px);
+  right: max(12px, 3%);
+  width: min(100vw - 24px, 316px);
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 84px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 24px;
+  font-size: 14px;
+}
+
+.optionsMenuAction {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.optionsMenuAction:hover:not(:disabled) {
+  background: var(--field);
+  color: var(--ink);
+}
+
+.optionsMenuAction svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.menuDivider {
+  height: 1px;
+  background: var(--line);
+  margin: 6px 4px;
+}
+
+.menuBlock {
+  display: grid;
+  gap: 8px;
+  padding: 4px 6px;
+}
+
+.menuLabel {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+/* Material 3 segmented pill controls for Typography */
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--field);
+  border: 1px solid var(--line);
+}
+
+.segmented button {
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  transition:
+    background-color 160ms var(--ease),
+    color 160ms var(--ease),
+    box-shadow 160ms var(--ease);
+}
+
+.segmented button:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.menuSelectLabel {
+  display: grid;
+  gap: 6px;
+  padding: 4px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.menuSelectLabel select {
+  width: 100%;
+  height: 40px;
+  padding: 0 36px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  appearance: none;
+  cursor: pointer;
+}
+
+.menuForm {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 4px 6px;
+}
+
+.menuForm label {
+  flex: 1;
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.menuForm input {
+  width: 100%;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* Quick Bookmark / Label Popover */
+.labelMenu {
+  top: calc(env(safe-area-inset-top) + 60px);
+  right: max(56px, 6%);
+  width: min(100vw - 24px, 296px);
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 20px;
+}
+
+.labelMenuHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.labelMenuTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.labelInput {
+  width: 100%;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.labelInput:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 2px;
+}
+
+.categoryRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.categoryPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.categoryPill:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: var(--edge);
+}
+
+.categoryPill[aria-pressed='true'] {
+  background: var(--tonal);
+  color: var(--on-tonal);
+  border-color: transparent;
+}
+
+.labelMenuFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.saveConfirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--rust);
+  margin-right: auto;
+}
+
+/* Floating VelocityTilt quick-bookmark handle */
+.quickMarkFab {
+  position: absolute;
+  z-index: 4;
+  right: max(16px, 3.5%);
+  bottom: calc(env(safe-area-inset-bottom) + 78px);
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: var(--shadow);
+  transition:
+    opacity 220ms var(--ease),
+    background-color 180ms var(--ease),
+    color 180ms var(--ease),
+    border-color 180ms var(--ease),
+    box-shadow 180ms var(--ease);
+}
+
+.quickMarkFab:hover {
+  color: var(--rust);
+  border-color: var(--edge);
+}
+
+.quickMarkFabActive {
+  background: var(--tonal);
+  color: var(--on-tonal);
+  border-color: transparent;
+}
+
+.quickMarkFabActive:hover {
+  color: var(--on-tonal);
+}
+
+/* Interactive Progress Scrubber along footer top */
+.scrubberWrap {
+  position: absolute;
+  top: -10px;
+  left: 0;
+  right: 0;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  z-index: 3;
+}
+
+.scrubberTrack {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  transition: height 160ms var(--ease);
+}
+
+.scrubberWrap:hover .scrubberTrack,
+.scrubberWrapActive .scrubberTrack {
+  height: 6px;
+}
+
+.scrubberFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--rust);
+  border-radius: 999px;
+  transition: width 180ms var(--ease);
+}
+
+.scrubberWrapActive .scrubberFill {
+  transition: none;
+}
+
+.scrubberInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 20px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.scrubberInput:disabled {
+  cursor: default;
+}
+
+.scrubberBubble {
+  position: absolute;
+  bottom: 22px;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+}
+
+.statusReadout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 9ch;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* NotesPanel polish */
+.notesSubbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.notesSearch {
+  flex-shrink: 0;
+}
+
+.categoryChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.categoryChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.categoryChip:hover:not(:disabled) {
+  background: var(--field);
+  color: var(--ink);
+}
+
+.categoryChip[aria-pressed='true'] {
+  background: var(--tonal);
+  color: var(--on-tonal);
+  border-color: transparent;
+}
+
+.categoryBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  background: var(--field);
+  color: var(--muted);
+}
+
+.badgeQuote {
+  background: var(--tint);
+  color: var(--rust);
+}
+
+.badgeRevisit {
+  background: var(--tonal);
+  color: var(--on-tonal);
+}
+
+.badgeNote {
+  background: var(--field);
+  color: var(--ink);
+}
+
+.notesList {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.rowCard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: 12px 2px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.rowCardNoHandle {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.dragHandle {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 32px;
+  margin-left: -4px;
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+  flex-shrink: 0;
+}
+
+.dragHandle:hover {
+  background: var(--field);
+  color: var(--ink);
+}
+
+.dragHandleActive {
+  cursor: grabbing;
+  color: var(--rust);
+}
+
+.rowMain {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.rowLabel {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.rowExcerpt {
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+  white-space: pre-line;
+  font: 15.5px/1.45 var(--book);
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.rowExcerpt:hover {
+  color: var(--rust);
+}
+
+.rowNoteText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.rowActionBtn {
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rowActionBtn:hover:not(:disabled) {
+  background: var(--field);
+  color: var(--ink);
+}
+
+.bookmarkEdit {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--field);
+  border: 1px solid var(--line);
+}
+
+.bookmarkEditActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bookmarkEditRight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.smallPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--rust);
+  color: var(--on-rust);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.smallPrimary:hover:not(:disabled) {
+  background: var(--rust-deep);
+  color: var(--on-rust);
+}
+
+.exportBtn {
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+@media (max-width: 640px) {
+  .optionsMenu {
+    top: calc(env(safe-area-inset-top) + 56px);
+  }
+  .labelMenu {
+    top: calc(env(safe-area-inset-top) + 56px);
+    right: 12px;
+  }
+  .quickMarkFab {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    bottom: calc(env(safe-area-inset-bottom) + 66px);
+    right: 10px;
+    opacity: 0.78;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .headerWrap,
+  .footerWrap,
+  .docHostSpring,
+  .quickMarkFab,
+  .scrubberTrack,
+  .scrubberFill {
+    transition: none;
+  }
+}
+
+/* Enhanced bookmarking: count badge, clickable ribbon, scrubber pins, return pill, note input */
+.notesBtnWrap {
+  position: relative;
+}
+
+.headerBadge {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--rust);
+  color: var(--on-rust);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px var(--paper);
+}
+
+.ribbonBtn {
+  pointer-events: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+.ribbonBtn:hover {
+  filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.35)) brightness(1.08);
+}
+
+.bookmarkNoteInput {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.bookmarkNoteInput:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 2px;
+}
+
+.bookmarkHopRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.bookmarkHopRow .optionsMenuAction {
+  justify-content: center;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+.scrubberPin {
+  position: absolute;
+  top: 50%;
+  z-index: 4;
+  width: 10px;
+  height: 10px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--paper);
+  background: var(--rust);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  transition: transform 160ms var(--ease-spring), background-color 160ms var(--ease);
+}
+
+.scrubberPin:hover,
+.scrubberPin:focus-visible {
+  transform: translate(-50%, -50%) scale(1.45);
+  background: var(--rust-deep);
+}
+
+.returnPill {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 76px);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  max-width: calc(100% - 32px);
+}
+
+.returnPillAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 6px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--rust);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.returnPillAction:hover {
+  color: var(--rust-deep);
+}
+
+.returnPillClose {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+.returnPillClose:hover {
+  background: var(--field);
+  color: var(--ink);
+}
+
+.resumePill {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 76px);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--brass, var(--rust)) 45%, var(--line));
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  max-width: min(520px, calc(100% - 28px));
+  font-size: 13px;
+}
+
+.resumePillIcon {
+  color: var(--rust);
+  flex-shrink: 0;
+}
+
+.resumePillText {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
+.resumePillText strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ── Paper Themes & Brightness Dimmer ──────────────────────────────────────── */
+
+.readerRoot[data-paper='paper'] {
+  --paper: #fbf8f2;
+  --surface: #ffffff;
+  --field: #f3efe7;
+  --ink: #202024;
+  --muted: #66635d;
+  --line: rgb(32 32 36 / 0.11);
+  --edge: rgb(32 32 36 / 0.2);
+}
+
+.readerRoot[data-paper='sepia'] {
+  --paper: #f4ead7;
+  --surface: #faf2e3;
+  --field: #ebe0ca;
+  --ink: #3b2a1a;
+  --muted: #6d5742;
+  --line: rgb(59 42 26 / 0.13);
+  --edge: rgb(59 42 26 / 0.22);
+}
+
+.readerRoot[data-paper='sage'] {
+  --paper: #e6eee7;
+  --surface: #f0f5f1;
+  --field: #d9e5dc;
+  --ink: #1a2b22;
+  --muted: #4c6357;
+  --line: rgb(26 43 34 / 0.13);
+  --edge: rgb(26 43 34 / 0.22);
+}
+
+.readerRoot[data-paper='night'] {
+  --paper: #1c1b19;
+  --surface: #262421;
+  --field: #312e2a;
+  --ink: #e9dfcf;
+  --muted: #a79c8c;
+  --line: rgb(233 223 207 / 0.13);
+  --edge: rgb(233 223 207 / 0.22);
+}
+
+.readerRoot[data-paper='contrast'] {
+  --paper: #09090b;
+  --surface: #141418;
+  --field: #1f1f26;
+  --ink: #ffffff;
+  --muted: #c4c4cc;
+  --line: rgb(255 255 255 / 0.22);
+  --edge: rgb(255 255 255 / 0.34);
+}
+
+.dimmer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #000000;
+  pointer-events: none;
+  transition: opacity 140ms var(--ease);
+}
+
+.paperSwatches {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.paperSwatchBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  transition:
+    border-color 150ms var(--ease),
+    background-color 150ms var(--ease),
+    box-shadow 150ms var(--ease);
+}
+
+.paperSwatchBtn:hover:not(:disabled) {
+  border-color: var(--edge);
+}
+
+.paperSwatchBtn[aria-pressed='true'] {
+  border-color: var(--rust);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--rust);
+}
+
+.paperSwatchDot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgb(128 128 128 / 0.35);
+}
+
+.dimmerRow {
+  display: grid;
+  gap: 6px;
+  padding: 4px 6px;
+}
+
+.dimmerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dimmerValue {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dimmerSlider {
+  width: 100%;
+  min-height: 24px;
+  margin: 0;
+  accent-color: var(--rust);
+  cursor: pointer;
+}
+
+/* ── Reading Options Toggle Rows ───────────────────────────────────────────── */
+
+.menuToggleBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.menuToggleBtn:hover:not(:disabled) {
+  background: var(--field);
+  color: var(--ink);
+}
+
+.menuToggleLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.menuToggleLeft svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.switchTrack {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--line);
+  border: 1px solid var(--edge);
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+}
+
+.switchThumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  transition: transform 160ms var(--ease);
+}
+
+.menuToggleBtn[aria-checked='true'] .switchTrack {
+  background: var(--rust);
+  border-color: var(--rust);
+}
+
+.menuToggleBtn[aria-checked='true'] .switchThumb {
+  transform: translateX(14px);
+}
+
+/* ── Footer Pace Readout & Daily Goal Ring ─────────────────────────────────── */
+
+.statusReadoutBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 9ch;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+}
+
+.statusReadoutBtn:hover:not(:disabled) {
+  background: var(--field);
+  color: var(--ink);
+}
+
+.goalRing {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  transform: rotate(-90deg);
+}
+
+.goalRingTrack {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2.4;
+}
+
+.goalRingFill {
+  fill: none;
+  stroke: var(--rust);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 260ms var(--ease);
+}
+
+@media (max-width: 640px) {
+  .statusReadoutBtn {
+    min-width: 0;
+    padding: 0 6px;
+    font-size: 12.5px;
+  }
+}
+
+/* ── Recap Card Overlay & Footnote Popover ─────────────────────────────────── */
+
+.recapOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.recapOverlay > * {
+  pointer-events: auto;
+}
+
+.footnotePopover {
+  position: fixed;
+  z-index: 28;
+  width: min(340px, calc(100vw - 24px));
+  max-height: min(280px, calc(100vh - 32px));
+  overflow-y: auto;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 8px;
+}
+
+.footnoteHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.footnoteLabel {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--rust);
+}
+
+.footnoteClose {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  border-radius: 999px;
+  color: var(--muted);
+}
+
+.footnoteClose:hover {
+  background: var(--field);
+  color: var(--ink);
+}
+
+.footnoteBody {
+  font-family: var(--book);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink);
+  white-space: pre-wrap;
+}

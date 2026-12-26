@@ -6,6 +6,7 @@ import { CAMERA, EDGE, FLOOR, layout, Motion, project, SETTLED, SWAP_DELAY_MS, V
 import { rotateBy, rotateDrag, type PointerTrack } from './shelf/interaction'
 import { liveQuery } from 'dexie'
 import { db, errorMessage, type Book } from './db'
+import { fetchAndCacheCover, localSampleCoverUrl } from './library/covers'
 import { cleanTitle } from './library/title'
 import { formatDuration } from './stats/core'
 import { PencilSimpleIcon } from '@phosphor-icons/react'
@@ -128,6 +129,20 @@ export function Shelf({ books, view, filter, reading, paused, onOpen, children, 
   const current = books.find(b => b.id === selected), editBook = books.find(b => b.id === editing)
   const shown = editBook ?? current ?? books.find(b => b.id === lit)
   const read = useReading(shown?.id)
+  const [fetchedCover, setFetchedCover] = useState<{ id: number; url: string }>()
+  const sampleCover = shown ? localSampleCoverUrl(shown) : undefined
+  useEffect(() => {
+    if (!shown || sampleCover) return
+    const controller = new AbortController()
+    let live = true, objectUrl: string | undefined
+    fetchAndCacheCover(shown, controller.signal).then(blob => {
+      if (!live || !blob) return
+      objectUrl = URL.createObjectURL(blob)
+      setFetchedCover({ id: shown.id, url: objectUrl })
+    }).catch(() => {})
+    return () => { live = false; controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl) }
+  }, [shown, sampleCover])
+  const coverSrc = sampleCover ?? (shown && fetchedCover?.id === shown.id ? fetchedCover.url : undefined)
   const activeIndex = Math.max(0,Math.min(index,books.length - 1))
   const fail = useCallback(() => setFailed(true),[])
   useEffect(() => {
@@ -298,15 +313,22 @@ export function Shelf({ books, view, filter, reading, paused, onOpen, children, 
           <button type="button" className={styles.outline} disabled={saving} onClick={stopEdit}>Cancel</button></div>
         {editBook.filename && <p className={styles.meta}>Original file: {editBook.filename}</p>}
       </form> : shown ? <div key={shown.id} className={styles.captionBody}>
-        <div className={styles.captionTitle}><h2>{shown.title}</h2>
-          {!shown.sample && <button ref={pencil} className={styles.icon} title="Rename book" aria-label={'Rename ' + shown.title} onClick={() => startEdit(shown)}><PencilSimpleIcon size={22} aria-hidden="true"/></button>}</div>
-        {shown.author && <p className={styles.byline}>{shown.author}</p>}
-        {read && <p className={styles.meta}>{read.finished ? 'Finished' : Math.round(read.fraction * 100) + '% read'} · {formatDuration(read.ms)}</p>}
-        <div className={styles.captionActions}>
-          <button ref={openButton} className={styles.link} onClick={() => open(shown)}>{shown.format ? 'Open book' : 'Attach file'}</button>
-          {current && <button type="button" className={`${styles.ghost} ${styles.putBack}`} onClick={() => dismiss()}>Put back</button>}
+        <div className={styles.captionRow}>
+          {coverSrc && <button type="button" className={styles.captionCoverBtn} onClick={() => open(shown)} aria-label={'Open ' + shown.title}>
+            <img src={coverSrc} alt="" className={styles.captionCover}/>
+          </button>}
+          <div className={styles.captionText}>
+            <div className={styles.captionTitle}><h2>{shown.title}</h2>
+              {!shown.sample && <button ref={pencil} className={styles.icon} title="Rename book" aria-label={'Rename ' + shown.title} onClick={() => startEdit(shown)}><PencilSimpleIcon size={22} aria-hidden="true"/></button>}</div>
+            {shown.author && <p className={styles.byline}>{shown.author}</p>}
+            {read && <p className={styles.meta}>{read.finished ? 'Finished' : Math.round(read.fraction * 100) + '% read'} · {formatDuration(read.ms)}</p>}
+            <div className={styles.captionActions}>
+              <button ref={openButton} className={styles.link} onClick={() => open(shown)}>{shown.format ? 'Open book' : 'Attach file'}</button>
+              {current && <button type="button" className={`${styles.ghost} ${styles.putBack}`} onClick={() => dismiss()}>Put back</button>}
+            </div>
+            {current && <small className={styles.hint}>Drag to rotate, arrow keys to turn, Q and E to roll</small>}
+          </div>
         </div>
-        {current && <small className={styles.hint}>Drag to rotate, arrow keys to turn, Q and E to roll</small>}
       </div> : books.length > 0 && !failed && <p className={styles.hint}>Point at, tap or tab to a book to see its title</p>}
     </div>
   </section>
