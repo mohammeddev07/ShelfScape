@@ -1,32 +1,50 @@
-name: Release
+name: Release & Deploy to Cloudflare Pages
 
-# Merge develop -> release: checks the build and tags the next version.
-# Cloudflare Pages builds and deploys `release` on its own (it is that project's
-# production branch, and `develop` gets preview deploys), so rolling back is done
-# in the Cloudflare dashboard: Deployments -> pick an older one -> Rollback.
+# Automatic: pushing/merging to `release` runs checks, deploys `dist/` to Cloudflare Pages,
+#            and tags + publishes the next GitHub Release.
+# Manual:    Actions -> "Release & Deploy to Cloudflare Pages" -> Run workflow
+#            Deploys `release` by default, or pass an existing tag (e.g. `v0.1.2`) to redeploy/rollback.
+#
+# Required GitHub repository configuration (Settings -> Secrets and variables -> Actions):
+#   Secrets:   CLOUDFLARE_API_TOKEN (Cloudflare Pages: Edit), CLOUDFLARE_ACCOUNT_ID
+#   Variables: CLOUDFLARE_PROJECT_NAME (your Cloudflare Pages project name, e.g. `shelfscape`)
 
 on:
   push:
     branches: [release]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or tag to deploy (defaults to release)
+        required: false
+        default: release
+        type: string
 
 permissions:
   contents: read
+  deployments: write
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      sha: ${{ steps.meta.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && (inputs.ref || 'release') || github.sha }}
           fetch-depth: 0
+      - name: Record target commit
+        id: meta
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Next version
         id: tag
+        if: github.event_name == 'push'
         # package.json's version if it isn't tagged yet (bump it in the PR for
         # a minor or major release), otherwise the latest tag plus one patch.
         run: |
@@ -44,10 +62,55 @@ jobs:
       - run: npm run lint
       - run: npm run test:unit
       - run: npm run build
-      # After the checks pass, so a failing build leaves no tag behind and
-      # re-running the workflow picks the same version.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: cloudflare-pages
+      url: ${{ steps.wrangler.outputs.deployment-url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Verify Cloudflare configuration
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PROJECT: ${{ vars.CLOUDFLARE_PROJECT_NAME }}
+        run: |
+          missing=""
+          [ -z "$CF_TOKEN" ] && missing="$missing CLOUDFLARE_API_TOKEN (secret)"
+          [ -z "$CF_ACCOUNT" ] && missing="$missing CLOUDFLARE_ACCOUNT_ID (secret)"
+          [ -z "$CF_PROJECT" ] && missing="$missing CLOUDFLARE_PROJECT_NAME (variable)"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing Cloudflare GitHub Actions config:$missing"
+            exit 1
+          fi
+      - name: Deploy to Cloudflare Pages
+        id: wrangler
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PROJECT_NAME }} --branch=release --commit-hash=${{ needs.build.outputs.sha }} --commit-dirty=true
+
+  # After the deploy succeeds on push to `release`, tag and publish the GitHub Release.
+  release:
+    if: github.event_name == 'push'
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
       - name: Tag and publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.tag.outputs.tag }}
-        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+          TAG: ${{ needs.build.outputs.tag }}
+        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "${{ needs.build.outputs.sha }}" --title "$TAG" --generate-notes
