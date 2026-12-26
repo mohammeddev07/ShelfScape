@@ -77,6 +77,7 @@ export function OriginMenu({
       role="menu"
       aria-label={label}
       aria-hidden={!open}
+      inert={!open}
       className={merged}
       style={{ transformOrigin: origin }}
     >

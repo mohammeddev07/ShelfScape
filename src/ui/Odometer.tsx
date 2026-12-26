@@ -12,10 +12,8 @@ export function Odometer({ value, className }: OdometerProps) {
   const str = String(value)
 
   return (
-    <span
-      className={className ? `${s.odometer} ${className}` : s.odometer}
-      aria-label={str}
-    >
+    <span className={className ? `${s.odometer} ${className}` : s.odometer}>
+      <span className={s.odometerSr}>{str}</span>
       {[...str].map((ch, idx) => {
         if (ch >= '0' && ch <= '9') {
           const digit = ch.charCodeAt(0) - 48

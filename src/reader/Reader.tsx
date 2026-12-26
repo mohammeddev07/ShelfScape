@@ -609,7 +609,7 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
       setLabelOpen(false)
       await db.marks.bulkDelete(removed.map((m) => m.id!))
       toast.push({
-        message: 'Bookmark removed',
+        message: 'Bookmark removed.',
         tone: 'neutral',
         action: {
           label: 'Undo',
@@ -625,7 +625,7 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
       if (id !== undefined) {
         triggerMarkPulse()
         toast.push({
-          message: 'Page bookmarked',
+          message: 'Page bookmarked.',
           tone: 'success',
           action: {
             label: 'Undo',
@@ -739,9 +739,7 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
       initialProgress &&
       initialProgress.progress.fraction > 0.01 &&
       initialProgress.progress.fraction < 0.98 &&
-      (initialProgress.openedAt - initialProgress.progress.updated > RECAP_STALE_MS ||
-        marks.length > 0 ||
-        list.length > 0),
+      initialProgress.openedAt - initialProgress.progress.updated > RECAP_STALE_MS,
   )
 
   const cycleFooterMode = () => {
@@ -1339,7 +1337,7 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
           <button
             type="button"
             className={r.sideTurnLeft}
-            aria-label="Previous page"
+            aria-label="Turn back"
             title="Previous page"
             onClick={() => stepPage(-1)}
           >
@@ -1350,7 +1348,7 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
           <button
             type="button"
             className={r.sideTurnRight}
-            aria-label="Next page"
+            aria-label="Turn forward"
             title="Next page"
             onClick={() => stepPage(1)}
           >
@@ -1603,6 +1601,7 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
           <ThemeToggle
             className={styles.icon}
             size={20}
+            label="Night mode"
             onToggle={() => {
               if (appearance.paperTheme !== 'auto') {
                 setAppearance((a) => ({ ...a, paperTheme: 'auto' }))

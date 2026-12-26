@@ -195,8 +195,8 @@ export default function App() {
         </button>
         <div className={styles.mastTools}>
           <ThemeToggle className={styles.icon} size={20}/>
-          <button className={styles.icon} title="Reading stats" aria-label="Reading stats" onClick={() => setStats(true)}><ChartBarIcon size={20} aria-hidden="true"/></button>
-          <button className={styles.icon} title="Library tools" aria-label="Library tools" onClick={() => setTools(true)}><SlidersHorizontalIcon size={20} aria-hidden="true"/></button>
+          <button className={styles.icon} title="Reading stats" aria-label="Reading stats" onClick={() => setStats(true)}><ChartBarIcon size={20} aria-hidden="true"/><span className={styles.srOnly}>Reading stats</span></button>
+          <button className={styles.icon} title="Library tools" aria-label="Library tools" onClick={() => setTools(true)}><SlidersHorizontalIcon size={20} aria-hidden="true"/><span className={styles.srOnly}>Library tools</span></button>
         </div></header>
       <div className={styles.heading}>
         <div className={styles.titleRow}>

@@ -320,33 +320,30 @@ export default function NotesPanel({
     const isCollapsing = m.id !== undefined && collapsingMarks.has(m.id)
 
     return (
-      <DeleteCollapse
-        key={m.id}
-        collapsing={isCollapsing}
-        onCollapsed={() => void performDeleteMark(m)}
-      >
-        <SwipeRow
-          onDelete={() => performDeleteMark(m)}
-          onSecondary={() => onJumpMark(m)}
-          secondaryLabel="Jump"
-          deleteLabel="Delete"
+      <li key={m.id} data-mark={m.id} style={{ listStyle: 'none' }}>
+        <DeleteCollapse
+          collapsing={isCollapsing}
+          onCollapsed={() => void performDeleteMark(m)}
         >
-          <div
-            data-mark={m.id}
-            className={dragHandle ? r.rowCard : `${r.rowCard} ${r.rowCardNoHandle}`}
+          <SwipeRow
+            onDelete={() => performDeleteMark(m)}
+            onSecondary={() => onJumpMark(m)}
+            secondaryLabel="Jump"
+            deleteLabel="Delete"
           >
-            {dragHandle && (
-              <button
-                type="button"
-                className={
-                  dragHandle.isDragging ? `${r.dragHandle} ${r.dragHandleActive}` : r.dragHandle
-                }
-                aria-label={'Reorder bookmark, ' + (m.label || m.where)}
-                onPointerDown={dragHandle.onPointerDown}
-              >
-                <DotsSixVerticalIcon size={16} weight="bold" aria-hidden="true" />
-              </button>
-            )}
+            <div className={dragHandle ? r.rowCard : `${r.rowCard} ${r.rowCardNoHandle}`}>
+              {dragHandle && (
+                <span
+                  className={
+                    dragHandle.isDragging ? `${r.dragHandle} ${r.dragHandleActive}` : r.dragHandle
+                  }
+                  title="Drag to reorder"
+                  aria-hidden="true"
+                  onPointerDown={dragHandle.onPointerDown}
+                >
+                  <DotsSixVerticalIcon size={16} weight="bold" aria-hidden="true" />
+                </span>
+              )}
             <div className={r.rowMain}>
               <div className={r.rowMeta}>
                 <BookmarkSimpleIcon
@@ -376,24 +373,33 @@ export default function NotesPanel({
               </button>
               {m.note && !isEditing && <p className={r.rowNoteText}>{m.note}</p>}
             </div>
-            <div className={r.rowActions}>
-              <button
-                type="button"
-                className={r.rowActionBtn}
-                aria-expanded={isEditing}
-                aria-label={isEditing ? 'Close edit' : 'Edit bookmark, ' + (m.label || m.where)}
-                onClick={() => startEditMark(m)}
-              >
-                {isEditing ? (
-                  'Done'
-                ) : (
-                  <>
-                    <NotePencilIcon size={15} aria-hidden="true" />
-                    Edit
-                  </>
-                )}
-              </button>
-            </div>
+              <div className={r.rowActions}>
+                <button
+                  type="button"
+                  className={r.rowActionBtn}
+                  aria-expanded={isEditing}
+                  aria-label={isEditing ? 'Close edit' : 'Edit bookmark, ' + (m.label || m.where)}
+                  onClick={() => startEditMark(m)}
+                >
+                  {isEditing ? (
+                    'Done'
+                  ) : (
+                    <>
+                      <NotePencilIcon size={15} aria-hidden="true" />
+                      Edit
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className={r.rowActionBtn}
+                  aria-label={'Delete bookmark, ' + m.where}
+                  title="Delete bookmark"
+                  onClick={() => collapseDeleteMark(m)}
+                >
+                  <TrashIcon size={15} aria-hidden="true" />
+                </button>
+              </div>
 
             {isEditing && (
               <form
@@ -458,8 +464,9 @@ export default function NotesPanel({
               </form>
             )}
           </div>
-        </SwipeRow>
-      </DeleteCollapse>
+          </SwipeRow>
+        </DeleteCollapse>
+      </li>
     )
   }
 
