@@ -1,5 +1,6 @@
 import { db, type Format, type Book } from '../db'
 import JSZip from 'jszip'
+import { fetchAndCacheCover } from './covers'
 import { cleanTitle } from './title'
 
 export async function digest(data: ArrayBuffer) {
@@ -77,7 +78,7 @@ export async function importFile(file: File, attachId?: number): Promise<Importe
   const title = metadata.title?.trim() || file.name.replace(/\.[^.]+$/, '')
   const record = { title, author: metadata.author?.trim() || '', color: colors[parseInt(hash.slice(0, 2), 16) % colors.length],
     format, filename: file.name, added: Date.now(), hash }
-  return db.transaction('rw', db.books, db.files, db.art, async () => {
+  const result = await db.transaction('rw', db.books, db.files, db.art, async () => {
     const late = await duplicate()
     if (late) return late
     const legacy = attachId && await db.books.get(attachId)
@@ -88,4 +89,9 @@ export async function importFile(file: File, attachId?: number): Promise<Importe
     if (metadata.cover) await db.art.put({ id, blob: metadata.cover })
     return { message: metadata.title && metadata.author ? 'Imported' : 'Imported with available metadata', id, suggestion: cleanTitle(title) }
   })
+  // If the imported file had no embedded cover, fetch the real cover from Open Library in the background.
+  if (!metadata.cover && result.id) {
+    void fetchAndCacheCover({ ...record, id: result.id } as Book)
+  }
+  return result
 }
