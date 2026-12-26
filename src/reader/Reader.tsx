@@ -401,6 +401,7 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
         select(active) {
           if (active) selectedPassage.current = adapter.current?.location(true)
           else if (Date.now() - pressed.current > 1000) selectedPassage.current = undefined
+          if (!active && Date.now() - pressed.current <= 350) return
           setPicked(active ? adapter.current?.selectionRect() : undefined)
         },
         activate(key) {
@@ -1437,7 +1438,7 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
         />
       </SkeletonReveal>
 
-      {ready && !panel && (
+      {ready && !panel && !picked && (
         <VelocityTilt
           className={
             onPage.length > 0
@@ -1463,15 +1464,30 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
       {picked && (
         <Toolbar
           rect={picked}
-          touch={matchMedia('(pointer: coarse)').matches}
-          onColor={(c) => run(highlight(c))}
-          onNote={() => run(highlight('yellow').then(edit))}
+          touch={
+            matchMedia('(pointer: coarse)').matches ||
+            (navigator.maxTouchPoints > 0 && innerWidth <= 900)
+          }
+          onColor={(c) => {
+            run(highlight(c))
+            setPicked(undefined)
+          }}
+          onNote={() => {
+            run(highlight('yellow').then(edit))
+            setPicked(undefined)
+          }}
           onBookmark={() => {
             run(bookmarkPassage())
             setPicked(undefined)
           }}
-          onDefine={handleDefine}
-          onCopyCitation={() => void handleCopyCitation()}
+          onDefine={() => {
+            handleDefine()
+            setPicked(undefined)
+          }}
+          onCopyCitation={() => {
+            void handleCopyCitation()
+            setPicked(undefined)
+          }}
         />
       )}
       {defineTarget && (
