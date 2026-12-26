@@ -12,7 +12,7 @@
   --on-progress-blue: #ffffff;
 }
 
-/* View Transitions API — ink spread theme toggle */
+/* View Transitions API — silky GPU-composited ink spread theme toggle */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -27,23 +27,12 @@
   z-index: 9999;
 }
 
-/* Organic ink-bloom Top-Layer edge overlay */
-.ss-ink-bloom {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  pointer-events: none;
-  z-index: 2147483647;
-  overflow: visible;
-}
-
-.ss-ink-bloom::backdrop {
-  background: transparent;
+/* Prevent partial element color transitions during the 1-frame View Transition snapshot */
+html.ss-theme-switching,
+html.ss-theme-switching *,
+html.ss-theme-switching *::before,
+html.ss-theme-switching *::after {
+  transition: none !important;
 }
 
 /* Fallback ink overlay when View Transitions API is unavailable */
