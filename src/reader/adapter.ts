@@ -1,6 +1,6 @@
 import type { HighlightColor, Location } from '../db'
 
-export type Paint = { key: string; location: Location; style: HighlightColor | 'bookmark' }
+export type Paint = { key: string; location: Location; style: HighlightColor | 'bookmark' | 'resume' }
 export type ReaderFont = 'serif' | 'sans' | 'mono'
 export type ReaderSpacing = 'compact' | 'comfortable' | 'relaxed'
 export type PaperTheme = 'auto' | 'paper' | 'sepia' | 'sage' | 'night' | 'contrast'

@@ -975,6 +975,43 @@
   color: var(--ink);
 }
 
+.resumePill {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 76px);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--brass, var(--rust)) 45%, var(--line));
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  max-width: min(520px, calc(100% - 28px));
+  font-size: 13px;
+}
+
+.resumePillIcon {
+  color: var(--rust);
+  flex-shrink: 0;
+}
+
+.resumePillText {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
+.resumePillText strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 /* ── Paper Themes & Brightness Dimmer ──────────────────────────────────────── */
 
 .readerRoot[data-paper='paper'] {

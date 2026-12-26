@@ -10,6 +10,8 @@
 .highlightLayer{position:absolute;inset:0;pointer-events:none}
 .highlightLayer .mark{position:absolute;opacity:.4;mix-blend-mode:multiply}
 .highlightLayer .bookmark{opacity:1;mix-blend-mode:normal;border-bottom:2px solid var(--rust)}
+.highlightLayer .resume{opacity:1;mix-blend-mode:normal;background:rgb(226 173 88 / .42);box-shadow:0 0 0 2px rgb(226 173 88 / .62);border-radius:3px;animation:pdfResumeGlow 1.8s ease-in-out 2}
+@keyframes pdfResumeGlow{0%,100%{background:rgb(226 173 88 / .34);box-shadow:0 0 0 2px rgb(226 173 88 / .48)}50%{background:rgb(226 173 88 / .6);box-shadow:0 0 0 4px rgb(226 173 88 / .84)}}
 /* ponytail: inversion also inverts photos; per-image handling if users complain */
 :root[data-theme=dark] :not([data-paper]) .pdfPage canvas{filter:invert(.88) hue-rotate(180deg) contrast(1.05)}
 :root[data-theme=dark] :not([data-paper]) .highlightLayer .mark{mix-blend-mode:screen}

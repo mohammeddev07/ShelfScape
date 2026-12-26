@@ -179,6 +179,8 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
   const [catDraft, setCatDraft] = useState<BookmarkCategory>('page')
   const [labelSaved, setLabelSaved] = useState(false)
   const [returnSpot, setReturnSpot] = useState<{ location: Location; where: string } | null>(null)
+  const [resumeSpot, setResumeSpot] = useState<{ location: Location; excerpt: string } | null>(null)
+  const pinnedStopSpot = useRef<Location | undefined>(undefined)
 
   const footnoteRef = useRef<HTMLDivElement>(null)
   const pulseTimer = useRef(0)
@@ -323,8 +325,8 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
     const flush = () => {
       window.clearTimeout(timer)
       record()
-      if (!pending) return
-      const location = pending
+      const location = pinnedStopSpot.current ?? pending
+      if (!location) return
       pending = undefined
       db.positions.put({ id: book.id, location }).catch(fail)
       progress((p) => ({
@@ -341,14 +343,35 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
     document.addEventListener('visibilitychange', hide)
     window.addEventListener('pagehide', flush)
     async function start() {
-      const [file, saved, known] = await Promise.all([
+      const [file, saved, known, bookMarks] = await Promise.all([
         original(book),
         db.positions.get(book.id),
         db.progress.get(book.id),
+        db.marks.where('book').equals(book.id).toArray(),
       ])
       controller.signal.throwIfAborted()
       setRecapDismissed(false)
       setInitialProgress(known ? { progress: known, openedAt } : null)
+      pinnedStopSpot.current = undefined
+      // If the user bookmarked a specific sentence to stop at, resume right there and spotlight it.
+      const savedPassage = saved?.location.text
+        ? saved.location
+        : [...bookMarks]
+            .filter((m) => m.location.text)
+            .sort((a, b) => b.created - a.created)
+            .find((m) =>
+              saved?.location
+                ? m.location.format === 'pdf' && saved.location.format === 'pdf'
+                  ? m.location.page === saved.location.page
+                  : false
+                : true,
+            )?.location
+      const initialLocation = savedPassage ?? saved?.location
+      setResumeSpot(
+        savedPassage?.text
+          ? { location: savedPassage, excerpt: savedPassage.text.replace(/\s+/g, ' ').trim().slice(0, 90) }
+          : null,
+      )
       const open =
         book.format === 'epub'
           ? (await import('./epub')).openEpub
@@ -357,7 +380,7 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
       const reader = await open({
         file,
         element: host.current!,
-        saved: saved?.location,
+        saved: initialLocation,
         locations: known?.locations,
         signal: controller.signal,
         error: fail,
@@ -393,6 +416,7 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
           if (key === here) trail?.jump(fraction)
           else {
             here = key
+            pinnedStopSpot.current = undefined
             clock.touch(Date.now())
             selectedPassage.current = undefined
             if (!trail) trail = new ProgressTrail(fraction)
@@ -511,8 +535,9 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
             location: m.location,
             style: 'bookmark' as const,
           })),
+        ...(resumeSpot ? [{ key: 'resume', location: resumeSpot.location, style: 'resume' as const }] : []),
       ])
-  }, [ready, list, marks])
+  }, [ready, list, marks, resumeSpot])
 
   const clearSelection = () => {
     getSelection()?.removeAllRanges()
@@ -525,6 +550,8 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
 
   const stepPage = (dir: number) => {
     setRecapDismissed(true)
+    setResumeSpot(null)
+    pinnedStopSpot.current = undefined
     run(adapter.current?.step(dir))
   }
 
@@ -647,13 +674,22 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
       toast.push({ message: 'Already bookmarked', tone: 'neutral' })
       return
     }
+    if (location.text) {
+      pinnedStopSpot.current = location
+      void db.positions.put({ id: book.id, location }).catch(() => {})
+      getSelection()?.removeAllRanges()
+      host.current?.querySelectorAll('iframe').forEach((f) => f.contentWindow?.getSelection()?.removeAllRanges())
+      selectedPassage.current = undefined
+      setPicked(undefined)
+    }
     triggerMarkPulse()
     toast.push({
-      message: location.text ? 'Passage bookmarked' : 'Reading position bookmarked',
+      message: location.text ? 'Passage bookmarked — you will resume here.' : 'Reading position bookmarked.',
       tone: 'success',
       action: {
         label: 'Undo',
         onClick: () => {
+          pinnedStopSpot.current = undefined
           void db.marks.delete(id).catch((e) => setError(errorMessage(e)))
         },
       },
@@ -1497,6 +1533,23 @@ export default function Reader({ book, back }: { book: Book; back: () => void })
           onJump={(a) => jumpWithReturn({ ...a.location, text: undefined })}
           onJumpMark={(m) => jumpWithReturn(m.location)}
         />
+      )}
+
+      {resumeSpot && !returnSpot && !immersive && (
+        <div className={r.resumePill} role="region" aria-label="Continue reading from bookmark">
+          <BookmarkSimpleIcon size={15} weight="fill" className={r.resumePillIcon} aria-hidden="true" />
+          <span className={r.resumePillText}>
+            <strong>Continue here:</strong> “{resumeSpot.excerpt}”
+          </span>
+          <button
+            type="button"
+            className={r.returnPillClose}
+            aria-label="Dismiss continue indicator"
+            onClick={() => setResumeSpot(null)}
+          >
+            <XIcon size={14} aria-hidden="true" />
+          </button>
+        </div>
       )}
 
       {returnSpot && !immersive && (

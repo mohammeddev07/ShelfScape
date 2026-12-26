@@ -407,6 +407,8 @@ export async function openEpub(input: ReaderInput): Promise<ReaderAdapter> {
         for (const [id,mark] of painted) if (!next.has(id)) rendition.annotations.remove(mark.cfi,mark.type)
         for (const [id,{ key,cfi,style }] of next) if (!painted.has(id)) {
           if (style === 'bookmark') rendition.annotations.underline(cfi,{ key },undefined,'mark-bookmark')   // drawn by App.module.css
+          else if (style === 'resume') rendition.annotations.highlight(cfi,{ key },undefined,'mark-resume',
+            { fill:'#e2ad58','fill-opacity':'0.42','mix-blend-mode':'multiply' })
           else rendition.annotations.highlight(cfi,{ key },() => input.activate(key),'mark-' + style,
             { fill:COLORS[style].fill,'fill-opacity':'0.4','mix-blend-mode':'multiply' })
         }

@@ -95,7 +95,7 @@ export async function openPdf(input: ReaderInput): Promise<ReaderAdapter> {
       rangeFor(at.text,at.offset).flatMap(range => [...range.getClientRects()]).filter(r => r.width >= 1).map(r => {
         const mark = document.createElement('div')
         mark.className = 'mark ' + style; mark.dataset.key = key
-        if (style !== 'bookmark') mark.style.background = COLORS[style].fill
+        if (style !== 'bookmark' && style !== 'resume') mark.style.background = COLORS[style].fill
         Object.assign(mark.style,{
           left:(r.left - origin.left) * invScale + 'px',
           top:(r.top - origin.top) * invScale + 'px',
@@ -107,7 +107,7 @@ export async function openPdf(input: ReaderInput): Promise<ReaderAdapter> {
   }
   element.addEventListener('click',e => {
     if (window.getSelection()?.isCollapsed === false) return
-    const hit = [...element.querySelectorAll<HTMLElement>('.highlightLayer .mark:not(.bookmark)')].findLast(mark => {
+    const hit = [...element.querySelectorAll<HTMLElement>('.highlightLayer .mark:not(.bookmark):not(.resume)')].findLast(mark => {
       const r = mark.getBoundingClientRect()
       return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
     })
